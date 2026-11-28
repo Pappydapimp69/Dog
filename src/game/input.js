@@ -98,9 +98,10 @@ export function createInput(dom) {
 
   // gamepad
   const padPrev = {};
+  let stickNav = 0;
   // standard mapping: A act, B jump (held in a cutscene: skip), X bark, Y trick menu,
   // RB lie down, LT smell, RT run, Start pause, D-pad left/up/right = Sit/Shake/Curtain Call
-  const PADMAP = { 0: ["act"], 1: ["jump", "skip"], 2: ["bark"], 3: ["trick"], 5: ["lie"], 9: ["pause"], 6: ["sniff"], 7: ["sprint"], 14: ["trick1"], 12: ["trick2"], 15: ["trick3"] };
+  const PADMAP = { 0: ["act"], 1: ["jump", "skip"], 2: ["bark"], 3: ["trick"], 5: ["lie"], 9: ["pause"], 6: ["sniff"], 7: ["sprint"], 14: ["trick1"], 12: ["trick2", "navup"], 13: ["navdown"], 15: ["trick3"] };
   function pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const p = pads && [...pads].find((x) => x && x.connected);
@@ -116,6 +117,10 @@ export function createInput(dom) {
       if (!on && padPrev[i]) for (const x of a) release(x);
       padPrev[i] = on;
     }
+    // the stick also steps through menus: one step each time it crosses the middle of its travel
+    if (my < -0.6 && stickNav !== -1) { stickNav = -1; press("navup"); release("navup"); }
+    else if (my > 0.6 && stickNav !== 1) { stickNav = 1; press("navdown"); release("navdown"); }
+    else if (Math.abs(my) < 0.3) stickNav = 0;
     return { x: mx, y: -my };
   }
 

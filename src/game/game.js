@@ -324,7 +324,9 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       S.beatT += dt;
       // pause
       if (input.pressed("pause") && !cinema.active) togglePause();
+      else if (paused) menuUpdate();
       if (paused) return;
+      if (menuJustClosed) { menuJustClosed = false; return; } // the press that closed the menu is not also a game input
 
       // tricks / bark / lie / sniff
       if (!cinema.active && !player.frozen) {
@@ -465,13 +467,47 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
   // ---- pause + options
   let paused = false;
   const pauseEl = document.getElementById("pause");
+  const btnResume = document.getElementById("btn-resume"), btnRestart = document.getElementById("btn-restart");
+  const pausePad = document.getElementById("pause-pad");
+  let menuItems = [], focusIx = 0, menuJustClosed = false, restartArmed = 0;
+  function setFocus(i) {
+    focusIx = (i + menuItems.length) % menuItems.length;
+    menuItems.forEach((el, k) => el.classList.toggle("focus", k === focusIx && input.device !== "touch"));
+  }
+  function disarmRestart() { restartArmed = 0; btnRestart.textContent = "Restart story"; btnRestart.classList.remove("armed"); }
   function togglePause() {
     paused = !paused;
     pauseEl.classList.toggle("hidden", !paused);
     input.enabled = !paused;
+    if (paused) {
+      // a pad or keyboard player moves a highlight through the rows; Resume is the default
+      menuItems = [optGuide.closest(".opt"), optMotion.closest(".opt"), optMute.closest(".opt"), btnResume, btnRestart];
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      pausePad.classList.toggle("hidden", input.device !== "pad");
+      disarmRestart(); setFocus(3);
+    } else menuJustClosed = true;
   }
-  document.getElementById("btn-resume").onclick = () => togglePause();
-  document.getElementById("btn-restart").onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } location.reload(); };
+  // restarting wipes the save, so it takes a second press (or click) to confirm
+  function restart() {
+    if (!restartArmed) { restartArmed = performance.now(); btnRestart.textContent = "Press again to restart"; btnRestart.classList.add("armed"); return; }
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+    location.reload();
+  }
+  function activate(el) {
+    if (el === btnResume) return togglePause();
+    if (el === btnRestart) return restart();
+    const box = el.querySelector("input");
+    box.checked = !box.checked; box.dispatchEvent(new Event("change"));
+  }
+  function menuUpdate() {
+    if (restartArmed && performance.now() - restartArmed > 3000) disarmRestart();
+    if (input.pressed("up") || input.pressed("navup")) { setFocus(focusIx - 1); disarmRestart(); }
+    if (input.pressed("down") || input.pressed("navdown")) { setFocus(focusIx + 1); disarmRestart(); }
+    if (input.pressed("act")) activate(menuItems[focusIx]);
+    else if (input.pressed("skip")) togglePause(); // B backs out
+  }
+  btnResume.onclick = () => togglePause();
+  btnRestart.onclick = () => restart();
   const optGuide = document.getElementById("opt-guide"), optMotion = document.getElementById("opt-motion"), optMute = document.getElementById("opt-mute");
   try {
     const o = JSON.parse(localStorage.getItem("biscuit-opts") || "{}");

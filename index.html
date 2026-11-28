@@ -30,6 +30,7 @@
   function go() {
     if (done) return; done = true;
     removeEventListener("keydown", go); removeEventListener("pointerdown", go);
+    window.__splashAt = performance.now();
     el.classList.add("out");
     setTimeout(function () { el.classList.add("hidden"); }, 900);
     resolve();
@@ -118,6 +119,7 @@
     <div class="keys">
       <div><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · drag / mouse to look</div>
       <div><kbd>E</kbd> act · hold <kbd>F</kbd> scent · <kbd>B</kbd> bark · <kbd>T</kbd> tricks · <kbd>C</kbd> lie down</div>
+      <div id="pause-pad" class="hidden"><kbd>D-pad ▲▼</kbd> choose · <kbd>Ⓐ</kbd> select · <kbd>Ⓑ</kbd> back</div>
     </div>
     <div class="row"><button id="btn-resume" class="primary">Resume</button><button id="btn-restart">Restart story</button></div>
   </div>

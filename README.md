@@ -36,6 +36,7 @@ python3 -m http.server 8000     # ES modules need http, not file://
 | Lie down | C | — | RB |
 | Jump | Space | JUMP | B |
 | Pause, options | Esc / P | II | Menu |
+| In the pause menu | ↑ ↓ choose, E select, Esc back | tap | D-pad or stick ▲▼, A select, B back |
 | Cutscenes | E next shot, hold X skip | tap | A next shot, hold B skip |
 | Start from the title | E / Enter | tap Begin | A or Start |
 
@@ -57,7 +58,8 @@ that, the active step of the story always has:
   act button.
 
 Everything but the card and the prompt can be switched off in Pause → Quest
-markers, for players who want to navigate by nose alone.
+markers, for players who want to navigate by nose alone. Restart story in
+the same menu asks for a second press, because it erases the save.
 
 ## The map
 

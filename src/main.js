@@ -57,7 +57,10 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
   input.poll();
   // a controller (or E / Enter) can start the story from the title too
-  if (game.phase === "title" && !btnNew.disabled && (input.pressed("act") || input.pressed("pause"))) (btnCont.classList.contains("hidden") ? btnNew : btnCont).onclick();
+  // ignore the press that dismissed the splash, so it cannot also skip the title
+  const splashGone = window.__splashAt !== undefined || !document.getElementById("splash") || document.getElementById("splash").classList.contains("hidden");
+  const settled = splashGone && (window.__splashAt === undefined || now - window.__splashAt > 350);
+  if (game.phase === "title" && settled && !btnNew.disabled && (input.pressed("act") || input.pressed("pause"))) (btnCont.classList.contains("hidden") ? btnNew : btnCont).onclick();
   game.update(dt, t);
   stage.update(dt, player, t);
   world.update(dt, player);
