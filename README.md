@@ -15,6 +15,10 @@ world.
 
 ## Play
 
+The game opens on a ZP Studios splash; the first key, click, tap or pad
+button dismisses it and starts the sound, so the rain and score play over
+the title while the city loads.
+
 ```bash
 python3 -m http.server 8000     # ES modules need http, not file://
 # open http://localhost:8000
@@ -28,11 +32,12 @@ python3 -m http.server 8000     # ES modules need http, not file://
 | Act (the prompt says what) | E | ACT | A |
 | Smell (Scent View) | hold F | SNIFF | LT |
 | Bark | B | BARK | X |
-| Tricks: Sit, Shake, Curtain Call | T, or 1 2 3 | TRICK | Y |
+| Tricks: Sit, Shake, Curtain Call | T, or 1 2 3 | TRICK | Y menu, or D-pad ◀ ▲ ▶ |
 | Lie down | C | — | RB |
 | Jump | Space | JUMP | B |
 | Pause, options | Esc / P | II | Menu |
-| Cutscenes | E next shot, hold X skip | tap | — |
+| Cutscenes | E next shot, hold X skip | tap | A next shot, hold B skip |
+| Start from the title | E / Enter | tap Begin | A or Start |
 
 ## How the game guides you
 

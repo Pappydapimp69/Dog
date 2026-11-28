@@ -15,9 +15,9 @@ const KEYMAP = {
 };
 
 export const GLYPHS = {
-  keys: { act: "E", sniff: "F", bark: "B", jump: "Space", sprint: "Shift", trick: "T", lie: "C", pause: "Esc", skip: "X" },
-  touch: { act: "ACT", sniff: "SNIFF", bark: "BARK", jump: "JUMP", sprint: "RUN", trick: "TRICK", lie: "LIE", pause: "II", skip: "SKIP" },
-  pad: { act: "Ⓐ", sniff: "LT", bark: "Ⓧ", jump: "Ⓑ", sprint: "RT", trick: "Ⓨ", lie: "RB", pause: "☰", skip: "Ⓑ" },
+  keys: { act: "E", sniff: "F", bark: "B", jump: "Space", sprint: "Shift", trick: "T", lie: "C", pause: "Esc", skip: "X", trick1: "1", trick2: "2", trick3: "3" },
+  touch: { act: "ACT", sniff: "SNIFF", bark: "BARK", jump: "JUMP", sprint: "RUN", trick: "TRICK", lie: "LIE", pause: "II", skip: "SKIP", trick1: "TRICK › Sit", trick2: "TRICK › Shake", trick3: "TRICK › Curtain Call" },
+  pad: { act: "Ⓐ", sniff: "LT", bark: "Ⓧ", jump: "Ⓑ", sprint: "RT", trick: "Ⓨ", lie: "RB", pause: "☰", skip: "Ⓑ", trick1: "D-pad ◀", trick2: "D-pad ▲", trick3: "D-pad ▶" },
 };
 
 export function createInput(dom) {
@@ -98,7 +98,9 @@ export function createInput(dom) {
 
   // gamepad
   const padPrev = {};
-  const PADMAP = { 0: "act", 1: "jump", 2: "bark", 3: "trick", 5: "lie", 9: "pause", 6: "sniff", 7: "sprint" };
+  // standard mapping: A act, B jump (held in a cutscene: skip), X bark, Y trick menu,
+  // RB lie down, LT smell, RT run, Start pause, D-pad left/up/right = Sit/Shake/Curtain Call
+  const PADMAP = { 0: ["act"], 1: ["jump", "skip"], 2: ["bark"], 3: ["trick"], 5: ["lie"], 9: ["pause"], 6: ["sniff"], 7: ["sprint"], 14: ["trick1"], 12: ["trick2"], 15: ["trick3"] };
   function pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const p = pads && [...pads].find((x) => x && x.connected);
@@ -110,8 +112,8 @@ export function createInput(dom) {
     state.look.x += rx * 0.05; state.look.y += ry * 0.03;
     for (const [i, a] of Object.entries(PADMAP)) {
       const on = !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4));
-      if (on && !padPrev[i]) press(a);
-      if (!on && padPrev[i]) release(a);
+      if (on && !padPrev[i]) for (const x of a) press(x);
+      if (!on && padPrev[i]) for (const x of a) release(x);
       padPrev[i] = on;
     }
     return { x: mx, y: -my };

@@ -11,6 +11,42 @@
 <body>
 <div id="app"></div>
 
+<!-- studio splash: shown before anything loads; the first press starts the audio -->
+<div id="splash" class="screen">
+  <div class="zp" aria-label="ZP Studios">
+    <div class="zp-ring"><span class="zp-mark">ZP</span></div>
+    <div class="zp-name">STUDIOS</div>
+  </div>
+  <div class="splash-press" id="splash-press">Press any key to begin</div>
+</div>
+<script>
+// Runs before the game's modules load, so a press is caught even mid-download.
+(function () {
+  var el = document.getElementById("splash"), lbl = document.getElementById("splash-press");
+  var touch = "ontouchstart" in window;
+  if (touch) lbl.textContent = "Tap to begin";
+  var done = false, resolve;
+  window.__splash = new Promise(function (r) { resolve = r; });
+  function go() {
+    if (done) return; done = true;
+    removeEventListener("keydown", go); removeEventListener("pointerdown", go);
+    el.classList.add("out");
+    setTimeout(function () { el.classList.add("hidden"); }, 900);
+    resolve();
+  }
+  if (/[?&]autostart/.test(location.search)) { done = true; el.classList.add("hidden"); resolve(); return; }
+  addEventListener("keydown", go); addEventListener("pointerdown", go);
+  (function pad() {
+    if (done) return;
+    var ps = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (var i = 0; i < ps.length; i++) if (ps[i] && ps[i].buttons.some(function (b) { return b.pressed; })) { lbl.textContent = "Press any button"; go(); return; }
+    requestAnimationFrame(pad);
+  })();
+  addEventListener("gamepadconnected", function () { if (!done) lbl.textContent = "Press any button"; });
+})();
+</script>
+
+
 <!-- title -->
 <div id="title" class="screen">
   <div class="title-card">

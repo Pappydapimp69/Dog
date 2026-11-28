@@ -726,7 +726,7 @@ export function makeBeats(ctx) {
     afterCut() {
       releaseScent(); ctx.setDogAnim(null);
       scent.layRoute("maya", [{ x: KENNEL.x, z: KENNEL.z + 3 }, { x: KENNEL.x, z: KENNEL.z }], 0.6);
-      cues.hint(`Press ${ctx.input.glyph("trick")}, then pick Curtain Call (or press 3).`, 6);
+      cues.hint(`Curtain Call: ${ctx.input.glyph("trick3")}`, 6);
     },
     steps: [
       { text: "Do the trick only Errol taught you", target: () => { const m = cast.get("maya"); return m ? { actor: m, label: "Maya" } : null; }, done: () => B["cinnamon-through-the-bleach"].bowed },

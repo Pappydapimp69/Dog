@@ -11,12 +11,24 @@ import { ParkAudio } from "./core/audio.js";
 const loadBar = document.getElementById("load-bar");
 const progress = (f) => { loadBar.style.width = Math.round(f * 100) + "%"; };
 
+// audio exists from the start: the splash press (index.html) starts it, so the
+// rain and the score are already playing over the title while the city loads
+let audio = null;
+try { audio = new ParkAudio(); } catch (e) { console.warn("audio unavailable", e); }
+let audioOn = false;
+const startAudio = () => {
+  if (!audio || (audioOn && audio.ctx && audio.ctx.state === "running")) return;
+  audioOn = true;
+  Promise.resolve(audio.start()).then(() => { try { audio.setMood("tender"); audio.levelChime(); } catch (e) { /* optional */ } }).catch(() => { audioOn = false; });
+};
+(window.__splash || Promise.resolve()).then(startAudio);
+// a gamepad press may not count as a user gesture for audio; the next key, click or tap retries
+for (const ev of ["keydown", "pointerdown"]) addEventListener(ev, () => { if (!audio || !audio.ctx || audio.ctx.state !== "running") startAudio(); });
+
 const stage = createStage(document.getElementById("app"));
 progress(0.05);
 const world = await buildWorld(stage, { onProgress: progress });
 const input = createInput(stage.renderer.domElement);
-let audio = null;
-try { audio = new ParkAudio(); } catch (e) { console.warn("audio unavailable", e); }
 const sfx = new Proxy({}, { get: (_, k) => (...a) => { try { if (audio && audio.ctx && typeof audio[k] === "function") return audio[k](...a); } catch (e) { /* audio is optional */ } } });
 
 const player = createPlayer({ col: world.col, groundAt: world.groundAt, input, camera: stage.camera, audio: sfx });
@@ -32,7 +44,6 @@ stage.renderer.compile(stage.scene, stage.camera);
 const btnNew = document.getElementById("btn-new"), btnCont = document.getElementById("btn-continue");
 btnNew.disabled = false; btnNew.textContent = "Begin";
 if (game.hasSave()) { btnCont.classList.remove("hidden"); btnNew.textContent = "New story"; }
-const startAudio = () => { try { audio && audio.start && audio.start(); } catch (e) { /* optional */ } };
 btnNew.onclick = () => { startAudio(); document.getElementById("title").classList.add("hidden"); game.start({ fresh: true }); };
 btnCont.onclick = () => { startAudio(); document.getElementById("title").classList.add("hidden"); game.start({ fresh: false }); };
 if (new URLSearchParams(location.search).has("autostart")) btnNew.onclick();
@@ -45,6 +56,8 @@ window.__sim = (secs, dt = 1 / 30) => {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
   input.poll();
+  // a controller (or E / Enter) can start the story from the title too
+  if (game.phase === "title" && !btnNew.disabled && (input.pressed("act") || input.pressed("pause"))) (btnCont.classList.contains("hidden") ? btnNew : btnCont).onclick();
   game.update(dt, t);
   stage.update(dt, player, t);
   world.update(dt, player);

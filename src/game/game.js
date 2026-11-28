@@ -328,7 +328,11 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
 
       // tricks / bark / lie / sniff
       if (!cinema.active && !player.frozen) {
-        if (input.pressed("trick")) { S.trickMenu = !S.trickMenu; trickEl.classList.toggle("hidden", !S.trickMenu); }
+        if (input.pressed("trick")) {
+          S.trickMenu = !S.trickMenu; trickEl.classList.toggle("hidden", !S.trickMenu);
+          // label each trick with the button that does it on the device in use
+          for (const b of trickEl.children) { const tr = TRICKS.find((x) => x.id === b.dataset.trick); b.textContent = input.device === "touch" ? tr.name : `${tr.name}  ${input.glyph(tr.key)}`; }
+        }
         for (const tr of TRICKS) if (input.pressed(tr.key)) doTrick(tr.id);
         if (input.pressed("bark")) { S.dogAnim = "bark"; S.dogAnimT = 0.6; sfx.bark(); emit("bark"); }
         if (input.pressed("lie")) { S.dogAnim = S.dogAnim === "lie" ? null : "lie"; S.dogAnimT = 0; if (S.dogAnim) emit("lie"); }
