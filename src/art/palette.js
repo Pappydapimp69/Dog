@@ -114,7 +114,7 @@ export const BASE = {
   leafOlive: 0x6b7f3a, leafAutumn: 0xc8752f, leafRed: 0xa6402e, leafGold: 0xd8a83a,
   flowerPink: 0xe27ca0, flowerYellow: 0xf2cf45, flowerViolet: 0x8a6cc9, water: 0x3f6f86,
   // characters
-  furBrown: 0x8a5a36, furTan: 0xc49462, furCream: 0xe8d3b0, furGray: 0xa7a19a,
+  furBrown: 0x7b5a40, furTan: 0xc49462, furCream: 0xe8d3b0, furGray: 0xa7a19a,
   furBlack: 0x2b2624, noseBlack: 0x1b1718, eyeDark: 0x24160f, tongue: 0xd8667a,
   skin1: 0xf2d0b5, skin2: 0xd9a57f, skin3: 0xb77b55, skin4: 0x8d5a3b, skin5: 0x5e3b28,
   hairBlack: 0x221c1a, hairBrown: 0x5a3a26, hairAuburn: 0x8b3f26, hairBlond: 0xd6b26a, hairGray: 0xb9b5ae,

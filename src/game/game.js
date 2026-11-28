@@ -152,6 +152,8 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
     for (const st of S.steps) st._activated = false;
     S.useWarmth = !!beat.warmth; S.useVega = !!beat.vega;
     if (beat.sky) stage.setSky(beat.sky, restored ? 0 : (beat.skyFade ?? 3));
+    S.mood = beat.mood || (id === "the-gate-opens" ? "win" : beat.warmth || /kennel|cinnamon|fence|caught/.test(id) ? "tender" : "explore");
+    sfx.setMood(S.mood);
     cast.setCrowd(beat.crowd || 0, 7 + S.beatIdx);
     traffic.setDensity(beat.cars ?? 6);
     const act = narrative.actOfBeat(id);
@@ -250,6 +252,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
     const seen = pd < 18 && fwd > 0.55 && los;
     if (seen) S.notice = Math.min(1, S.notice + dt * (0.35 + (player.speed > 5 ? 0.25 : 0) + (S.dogAnim === "bark" ? 0.5 : 0)));
     else S.notice = Math.max(0, S.notice - dt * (chase ? 0.12 : 0.08));
+    sfx.setMood(chase ? "alert" : S.mood || "explore");
     if (S.notice >= 1 && !chase) { chase = true; cues.toast("Spotted", "Vega's van is coming — get off the street!"); sfx.yelp && sfx.yelp(); }
     if (chase) {
       lostT = seen || pd < 10 ? 0 : lostT + dt;
@@ -481,6 +484,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
   addEventListener("keydown", (e) => { if (e.code === "KeyM") { try { audio && audio.toggleMute(); optMute.checked = !!audio.muted; } catch (er) { /* ignore */ } } });
 
   stage.setSky("rain-night", 0);
+  stage.onThunder = () => setTimeout(() => sfx.thunder(), 400 + Math.random() * 900);
   traffic.setDensity(5);
   return api;
 }

@@ -178,7 +178,10 @@ export function makeBeats(ctx) {
         onStage: stageCue("dennis", { onCarLeave: () => { self.leaving = true; cast.remove("dennis"); } }), onEffect: effect };
     },
     update(dt) { if (this.leaving && this.sedan) { this.sedan.position.x -= dt * 9; for (const w of this.sedan.userData.wheels || []) w.rotation.x -= dt * 25; } },
-    exit() { cast.remove("dennis"); ctx.setDogAnim(null); },
+    exit() {
+      cast.remove("dennis"); ctx.setDogAnim(null);
+      cues.hint(ctx.input.device === "touch" ? "Left thumb to move, drag the right side to look." : "Move with WASD or the arrows, look with the mouse, Shift to run.", 6);
+    },
   };
 
   B["a-treat-in-the-rain"] = {

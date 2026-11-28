@@ -108,6 +108,9 @@ export async function createCast({ stage, world }) {
         // far crowd costs draw calls and shadow passes for nothing
         const far = Math.hypot(a.x - player.x, a.z - player.z);
         a.obj.visible = !a.loop || far < 60;
+        // never let someone stand in front of the lens
+        const cam = stage.camera.position;
+        if (Math.hypot(a.x - cam.x, a.z - cam.z) < 0.9 && cam.y < a.y + 2) a.obj.visible = false;
         if (a.loop) {
           const sh = far < 22;
           if (a._sh !== sh) { a._sh = sh; a.obj.traverse((o) => { if (o.isMesh) o.castShadow = sh; }); }

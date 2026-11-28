@@ -26,10 +26,10 @@ export function createScentView({ stage, getRain, shelterAt }) {
   geo.setAttribute("color", new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute("size", new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: glowDot(64) }, scale: { value: 300 } },
+    uniforms: { map: { value: glowDot(64) }, scale: { value: 230 } },
     vertexShader: `attribute float size; attribute vec3 color; varying vec3 vC;
       uniform float scale;
-      void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / -mv.z; gl_Position = projectionMatrix * mv; }`,
+      void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = min(size * scale / -mv.z, 44.0); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D map; varying vec3 vC;
       void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(vC * t.a * 1.6, 1.0); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
@@ -105,7 +105,7 @@ export function createScentView({ stage, getRain, shelterAt }) {
         pos[j] = n.x + Math.sin(t * 0.7 + k) * 0.08; pos[j + 1] = (n.y ?? 0.45) + 0.12 * Math.sin(t * 1.3 + k * 0.7); pos[j + 2] = n.z + Math.cos(t * 0.6 + k) * 0.08;
         const a = b * view * pulse;
         col[j] = c[0] * a; col[j + 1] = c[1] * a; col[j + 2] = c[2] * a;
-        size[i] = 0.5 + 0.55 * b;
+        size[i] = 0.3 + 0.4 * b;
         i++;
         // a fainter companion mote above for a ribbon with depth
         if (b > 0.3 && i < MAX - 64) {
