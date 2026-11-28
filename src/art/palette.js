@@ -107,6 +107,7 @@ export const BASE = {
   roofShingle: 0x6a4d45, glassDay: 0x6f8ea6, glassNight: 0x1c2533, windowWarm: 0xffc46b,
   awningRed: 0xb8453a, awningGreen: 0x3f7656, awningBlue: 0x355e8c, awningMustard: 0xd1a03b,
   steel: 0x8d9299, steelDark: 0x4b5058, rust: 0x8a4b2a, chainLink: 0xa4aab0,
+  blockPale: 0xc4c2ba, // painted concrete block (City Animal Services)
   // nature
   grass: 0x5f8f3e, grassDry: 0x93a050, grassDeep: 0x3f6b2e, dirt: 0x7b5a3e, cedarChips: 0x9a6a44,
   barkBrown: 0x5b4334, barkGray: 0x6e675f, leafGreen: 0x4f8a3a, leafLime: 0x86a840,
@@ -124,6 +125,17 @@ export const BASE = {
   sunWarm: 0xffe2b0, sunDawn: 0xffb36b, moonCool: 0x9fb6ff, sodium: 0xffa449, neonPink: 0xff5fa2,
   neonCyan: 0x5fe8ff, amberScent: 0xffb23e, errolScent: 0x8fb8ff, parkScent: 0x7fe08a,
   questGold: 0xffcf4a, questTeal: 0x4fe3c4,
+  // street furniture + props (props.js)
+  hydrantRed: 0xb3352c, hydrantYellow: 0xdcae37, mailBlue: 0x2c4c86, ironBlack: 0x2a2b30, ironGreen: 0x2f4a3e,
+  brass: 0xb38b45, chrome: 0xc4c8ce, rubber: 0x232326, plasticGreen: 0x2f5b3e, plasticBlack: 0x2b2c30,
+  dumpsterGreen: 0x3a5f4c, galvanized: 0x9ea4a8, signalYellow: 0xc99d2c, lensRed: 0xff3a2a, lensAmber: 0xffaa2a,
+  lensGreen: 0x40f0a0, cardboard: 0xae8656, paperWhite: 0xe8e3d4, bone: 0xe5dac0, appleFlesh: 0xe2cf92,
+  appleRed: 0xa8352c, breadCrust: 0xb4723a, breadCrumb: 0xe9d3a3, kibble: 0x7a4a2a, tennisFelt: 0xcfe048,
+  terracotta: 0xb0613f, woodPale: 0xc9a57a, woodGray: 0x8f877c, soil: 0x4a3626, porcelain: 0xe8e6df,
+  // vehicles (vehicles.js)
+  carRed: 0x9c2f2c, carBlue: 0x33557f, carSilver: 0xa9aeb4, carGreen: 0x46664f, carBeige: 0xc8b28a,
+  carCharcoal: 0x3b3e45, taxiYellow: 0xe6b12c, vanWhite: 0xe6e6e1, headWhite: 0xfff2d6, tailRed: 0xff2a20,
+  sirenRed: 0xff2a3a, sirenBlue: 0x2a6bff, plateWhite: 0xeceae2,
 };
 
 const _rampCache = new Map();

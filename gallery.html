@@ -25,7 +25,7 @@ const uv = ground.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.
 stage.scene.add(ground);
 const mod = await import("./" + (q.get("m") || "src/art/palette.js"));
 const items = mod.galleryItems || {};
-const names = q.get("item") ? [q.get("item")] : Object.keys(items);
+const names = q.get("item") ? q.get("item").split(",") : Object.keys(items);
 const gap = +(q.get("gap") || 4);
 const objs = [];
 names.forEach((n, i) => {
@@ -33,10 +33,18 @@ names.forEach((n, i) => {
   o.position.x = (i - (names.length - 1) / 2) * gap;
   stage.scene.add(o); objs.push(o);
 });
+// register lamps / windows the way the game does, then re-apply the sky so they take its state
+const pools = [];
+for (const o of objs) o.traverse((x) => {
+  for (const e of x.userData.lamps || []) { stage.addLamp(e); if (e.pool) pools.push(e.pool); }
+  for (const w of x.userData.windows || []) stage.addWindow(w);
+});
+{ const sk = q.get("sky") || "noon"; stage.setSky(sk === "noon" ? "night" : "noon", 0); stage.setSky(sk, 0); }
 let tris = 0, calls = 0;
 document.getElementById("lbl").textContent = names.join(" · ");
 const box = new THREE.Box3(); objs.forEach((o) => box.expandByObject(o));
 const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+if (q.get("ty")) c.y = +q.get("ty"); if (q.get("tx")) c.x = +q.get("tx"); if (q.get("tz")) c.z = +q.get("tz"); // optional look-at override
 const dist = +(q.get("dist") || Math.max(size.x, size.y, size.z) * 1.6 + 1);
 const yaw = +(q.get("yaw") || 0.6), h = +(q.get("h") || 0.35);
 let t = 0, last = performance.now();
@@ -48,6 +56,7 @@ function frame(now) {
   stage.camera.position.set(c.x + Math.sin(y) * dist, c.y + dist * h, c.z + Math.cos(y) * dist);
   stage.camera.lookAt(c.x, c.y, c.z);
   stage.update(dt, c, t);
+  for (const p of pools) p.material.opacity = (p.userData.base ?? 1) * Math.min(1, stage.state.lamps);
   stage.render();
   const info = stage.renderer.info.render; tris = info.triangles; calls = info.calls;
   window.__stats = { tris, calls };

@@ -1,0 +1,65 @@
+// node tools/walkthrough.mjs [shotsDir] [fromBeat]
+// Plays the whole story: skips cutscenes, then for each step goes to the
+// target and does what the prompt (game.now()) asks. Fails on a beat that
+// does not advance within its budget. Screenshots one frame per beat.
+const pw = await import("playwright").catch(() => import("/opt/node22/lib/node_modules/playwright/index.mjs"));
+const { chromium } = pw.default ?? pw;
+const [,, dir = "", from = ""] = process.argv;
+const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 960, height: 560 } });
+const errs = []; page.on("pageerror", (e) => errs.push("PAGEERROR " + e.message));
+page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
+await page.goto("http://localhost:8140/index.html?autostart", { waitUntil: "load" });
+await page.waitForFunction(() => window.__game && window.__game.phase === "play", null, { timeout: 180000 });
+if (from) await page.evaluate((b) => window.__game.jumpTo(b), from);
+const G = (fn, arg) => page.evaluate(fn, arg);
+const press = (a) => G((x) => window.__game.ctx.input.press(x), a);
+const release = (a) => G((x) => window.__game.ctx.input.release(x), a);
+const simw = (ms) => sim(ms / 1000);
+const sim = (secs) => G((s) => window.__sim(s), secs);
+async function hold(a, ms) { await press(a); await sim(ms / 1000); await release(a); }
+let lastBeat = null, sameT = 0, shots = 0;
+const t0 = Date.now();
+for (let iter = 0; iter < 900; iter++) {
+  const st = await G(() => { const g = window.__game, c = g.ctx; return { beat: g.beat, phase: g.phase, step: g.stepIndex(), text: (c.S.steps[g.stepIndex()] || {}).text, cut: c.cinema.active, now: g.now(), target: g.target(), p: { x: c.player.x, z: c.player.z }, frozen: c.player.frozen, carrying: c.carrying }; });
+  if (typeof st.text === "function") st.text = "";
+  if (st.beat !== lastBeat) {
+    console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] beat ${st.beat}`);
+    if (dir && lastBeat) await page.screenshot({ path: `${dir}/wt_${String(shots++).padStart(2, "0")}_${lastBeat}.png` });
+    lastBeat = st.beat; sameT = 0;
+  }
+  if (++sameT > 120) { console.log("STUCK in", st.beat, "step", st.step, JSON.stringify(st)); break; }
+  if (st.phase === "end") { console.log("THE END reached"); break; }
+  if (st.cut) { await G(() => window.__game.skipCut()); await simw(200); continue; }
+  const text = await G(() => { const g = window.__game, s = g.ctx.S.steps[g.stepIndex()]; return s ? (typeof s.text === "function" ? s.text(g.ctx) : s.text) : ""; });
+  if (st.now) {
+    const v = st.now.verb;
+    const key = v === "sniff" ? "sniff" : v === "lie" ? "lie" : "act";
+    if (v === "sniff") await hold("sniff", 1600); else { await press(key); await simw(250); await release(key); }
+    await simw(400);
+    continue;
+  }
+  if (/Hold .* (smell|read the air)/i.test(text)) { await hold("sniff", 1500); continue; }
+  if (/Lie down \(/.test(text)) { await press("lie"); await simw(300); await release("lie"); await simw(10000); continue; }
+  if (/trick only Errol/.test(text)) { await G(() => { const m = window.__game.ctx.cast.get("maya"); window.__game.ctx.place(m.x, m.z - 1.5); }); await press("trick3"); await simw(300); await release("trick3"); await simw(800); continue; }
+  if (/^Run$/.test(text)) { await simw(2000); continue; }
+  if (/Shake off/.test(text)) { await G(() => window.__game.ctx.place(-120, 60)); await simw(2500); continue; }
+  if (/Make friends/.test(text)) {
+    // greet the target, then satisfy their want
+    const tg = st.target;
+    if (tg) { await G((t) => window.__game.ctx.place(t.x + 1.2, t.z + 1.2), tg); await simw(300); }
+    const now = await G(() => window.__game.now());
+    if (now) { await press("act"); await simw(250); await release("act"); await simw(300); }
+    for (const k of ["trick1", "trick2", "bark"]) { await press(k); await simw(200); await release(k); await simw(2600); }
+    continue;
+  }
+  if (st.target) {
+    const t = st.target;
+    await G((tt) => { const c = window.__game.ctx; const a = Math.atan2(c.player.x - tt.x, c.player.z - tt.z); c.place(tt.x + Math.sin(a) * 1.0, tt.z + Math.cos(a) * 1.0); }, t);
+    await simw(500);
+    continue;
+  }
+  await simw(500);
+}
+console.log("errors:", errs.filter((e) => !/GPU stall|GL Driver|404/.test(e)).slice(0, 12).join("\n"));
+await browser.close();

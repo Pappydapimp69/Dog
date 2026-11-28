@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#151a26">
+<title>Biscuit — A Dog Story</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- title -->
+<div id="title" class="screen">
+  <div class="title-card">
+    <div class="eyebrow">a dog story in three acts</div>
+    <h1>Biscuit</h1>
+    <p class="logline">Left in the rain under the Delancey underpass, an old mutt follows the one scent in the city that still smells like home.</p>
+    <div class="load"><div id="load-bar"></div></div>
+    <div class="row">
+      <button id="btn-new" class="primary" disabled>Loading…</button>
+      <button id="btn-continue" class="hidden">Continue</button>
+    </div>
+    <p class="hint" id="title-hint">Headphones recommended.</p>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="compass"><div id="compass-strip"></div><div id="compass-needle"></div></div>
+  <div id="quest" class="panel">
+    <div id="quest-act"></div>
+    <div id="quest-title"></div>
+    <ul id="quest-steps"></ul>
+    <div id="quest-dist"></div>
+  </div>
+  <div id="meters" class="panel">
+    <div class="meter" id="m-warm"><span>Warmth</span><i><b></b></i></div>
+    <div class="meter" id="m-stam"><span>Stamina</span><i><b></b></i></div>
+    <div class="meter hidden" id="m-notice"><span>Noticed</span><i><b></b></i></div>
+  </div>
+  <canvas id="minimap" width="360" height="360"></canvas>
+  <div id="prompt" class="hidden"><kbd></kbd><span></span></div>
+  <div id="toast" class="hidden"><div class="toast-kicker"></div><div class="toast-text"></div></div>
+  <div id="offscreen" class="hidden"><div class="arrow"></div><div class="lbl"></div></div>
+  <div id="labels"></div>
+  <div id="hint" class="hidden"></div>
+  <div id="scent-veil" class="hidden"></div>
+  <div id="tricks" class="hidden"></div>
+</div>
+
+<!-- cinema -->
+<div id="cinema" class="hidden">
+  <div class="bar top"></div><div class="bar bottom"></div>
+  <div id="caption"></div>
+  <div id="cinema-skip">hold <kbd>X</kbd> to skip</div>
+</div>
+<div id="fade"></div>
+<div id="card" class="hidden"><div class="card-kicker"></div><div class="card-title"></div><div class="card-sub"></div></div>
+
+<!-- touch controls -->
+<div id="touch" class="hidden">
+  <div id="stick"><div id="stick-knob"></div></div>
+  <div class="tbtns">
+    <button data-act="act" class="tb big">ACT</button>
+    <button data-act="jump" class="tb">JUMP</button>
+    <button data-act="sniff" class="tb">SNIFF</button>
+    <button data-act="bark" class="tb">BARK</button>
+    <button data-act="sprint" class="tb">RUN</button>
+    <button data-act="trick" class="tb">TRICK</button>
+  </div>
+  <button data-act="pause" class="tb pause">II</button>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="title-card small">
+    <h2>Paused</h2>
+    <label class="opt"><input type="checkbox" id="opt-guide" checked> Quest markers (beacon, compass, arrow)</label>
+    <label class="opt"><input type="checkbox" id="opt-motion"> Reduce camera motion</label>
+    <label class="opt"><input type="checkbox" id="opt-mute"> Mute</label>
+    <div class="keys">
+      <div><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · drag / mouse to look</div>
+      <div><kbd>E</kbd> act · hold <kbd>F</kbd> scent · <kbd>B</kbd> bark · <kbd>T</kbd> tricks · <kbd>C</kbd> lie down</div>
+    </div>
+    <div class="row"><button id="btn-resume" class="primary">Resume</button><button id="btn-restart">Restart story</button></div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

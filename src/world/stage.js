@@ -11,9 +11,9 @@ import { glowDot, setMaxAnisotropy } from "../art/textures.js";
 
 export const SKIES = {
   //            zenith     horizon    ground    sun col   sun I  sun elev azim  hemi I fog col   fog dens expo  lamps win  stars
-  "rain-night": { zen: 0x0d1424, hor: 0x2a3550, gnd: 0x0c0f16, sun: 0x8ea6e0, sunI: 0.35, elev: 40, az: 210, hemiI: 0.5, fog: 0x1d2536, fogD: 0.018, expo: 1.15, lamps: 1, win: 0.75, stars: 0, rain: 1, wet: 1 },
-  "night":      { zen: 0x0a1020, hor: 0x2b3656, gnd: 0x0d1018, sun: 0x9fb6ff, sunI: 0.45, elev: 45, az: 200, hemiI: 0.5, fog: 0x1a2236, fogD: 0.010, expo: 1.1, lamps: 1, win: 0.8, stars: 1, rain: 0, wet: 0.3 },
-  "storm":      { zen: 0x080b12, hor: 0x1c2230, gnd: 0x07090d, sun: 0x7f90b8, sunI: 0.25, elev: 50, az: 230, hemiI: 0.42, fog: 0x141a26, fogD: 0.03, expo: 1.2, lamps: 1, win: 0.6, stars: 0, rain: 2, wet: 1, lightning: 1 },
+  "rain-night": { zen: 0x0f1729, hor: 0x2e3a58, gnd: 0x10131b, sun: 0x9db2ea, sunI: 0.5, elev: 40, az: 210, hemiI: 0.8, fog: 0x1f283a, fogD: 0.016, expo: 1.4, lamps: 1, win: 0.75, stars: 0, rain: 1, wet: 1 },
+  "night":      { zen: 0x0a1020, hor: 0x2b3656, gnd: 0x0d1018, sun: 0x9fb6ff, sunI: 0.55, elev: 45, az: 200, hemiI: 0.75, fog: 0x1a2236, fogD: 0.010, expo: 1.1, lamps: 1, win: 0.8, stars: 1, rain: 0, wet: 0.3 },
+  "storm":      { zen: 0x0a0e17, hor: 0x202838, gnd: 0x090b10, sun: 0x8797c0, sunI: 0.35, elev: 50, az: 230, hemiI: 0.7, fog: 0x171d2a, fogD: 0.026, expo: 1.4, lamps: 1, win: 0.6, stars: 0, rain: 2, wet: 1, lightning: 1 },
   "predawn":    { zen: 0x1a2240, hor: 0x6a5a7a, gnd: 0x161822, sun: 0xc0a0c8, sunI: 0.5, elev: 6, az: 95, hemiI: 0.6, fog: 0x4a4660, fogD: 0.012, expo: 1.1, lamps: 0.8, win: 0.5, stars: 0.4, rain: 0, wet: 0.7 },
   "dawn":       { zen: 0x4d6fa8, hor: 0xffb98a, gnd: 0x3a3430, sun: 0xffb06a, sunI: 1.6, elev: 9, az: 100, hemiI: 0.75, fog: 0xd8a98e, fogD: 0.008, expo: 1.0, lamps: 0.2, win: 0.2, stars: 0, rain: 0, wet: 0.4 },
   "morning":    { zen: 0x5d8fd0, hor: 0xcfe0ee, gnd: 0x4b4a44, sun: 0xffe2b8, sunI: 2.4, elev: 28, az: 120, hemiI: 0.9, fog: 0xc6d6e2, fogD: 0.005, expo: 1.0, lamps: 0, win: 0, stars: 0, rain: 0, wet: 0 },
@@ -105,6 +105,9 @@ export function createStage(canvasParent = document.body) {
   // a cool rim/fill from the opposite side so shadowed faces still read
   const fill = new THREE.DirectionalLight(0x9fb4ff, 0.25);
   scene.add(fill, fill.target);
+  // a soft warm 'key' that rides with the focus so the hero reads at night (stronger in the dark)
+  const hero = new THREE.PointLight(0xffe0c0, 0, 7, 1.6);
+  scene.add(hero);
 
   // ---- rain: streaks in a box that follows the camera
   const RAIN_N = 5000, RB = 40, RH = 26;
@@ -117,7 +120,7 @@ export function createStage(canvasParent = document.body) {
 
   // ---- splashes: little rings on the ground near the camera
   const SPL = 90;
-  const splash = new THREE.InstancedMesh(new THREE.RingGeometry(0.05, 0.11, 16).rotateX(-Math.PI / 2),
+  const splash = new THREE.InstancedMesh(new THREE.RingGeometry(0.06, 0.085, 20).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xc8d6ee, transparent: true, opacity: 0.45, depthWrite: false }), SPL);
   splash.frustumCulled = false; scene.add(splash);
   const splashT = new Float32Array(SPL).map(() => Math.random());
@@ -184,6 +187,8 @@ export function createStage(canvasParent = document.body) {
       sun.target.position.set(fx, 0, fz);
       sun.position.set(fx + sunDir.x * 120, Math.max(8, sunDir.y * 120), fz + sunDir.z * 120);
       fill.target.position.set(fx, 0, fz);
+      hero.position.set(camera.position.x * 0.35 + focus.x * 0.65, (focus.y || 0) + 1.8, camera.position.z * 0.35 + focus.z * 0.65);
+      hero.intensity = 2.2 * Math.max(0, 1 - cur.sunI / 1.4);
       fill.position.set(fx - sunDir.x * 60, 40, fz - sunDir.z * 60);
 
       // rain
@@ -209,12 +214,12 @@ export function createStage(canvasParent = document.body) {
           if (splashT[i] >= 1) { splashT[i] = 0; splashP[i][0] = focus.x + (Math.random() - 0.5) * 30; splashP[i][1] = focus.z + (Math.random() - 0.5) * 30; }
           const k = splashT[i];
           dummy.position.set(splashP[i][0], 0.03, splashP[i][1]);
-          dummy.scale.setScalar(0.4 + k * 2.2);
+          dummy.scale.setScalar(0.3 + k * 1.3);
           dummy.updateMatrix();
           splash.setMatrixAt(i, dummy.matrix);
         }
         splash.instanceMatrix.needsUpdate = true;
-        splash.material.opacity = 0.4 * Math.min(1, cur.rain);
+        splash.material.opacity = 0.22 * Math.min(1, cur.rain) * (1 - 0.5);
       }
       // lightning
       if ((cur.lightning || 0) > 0.5) {
