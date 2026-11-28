@@ -364,6 +364,8 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       if (sv && sv.beat && beats[sv.beat]) {
         S.friends = sv.friends || {}; Object.assign(S.flags, sv.flags || {});
         S.known = sv.known || {}; S.dirt = sv.dirt ?? S.dirt; S.greeted = sv.greeted || {};
+        // a save from before tricks were learned in the park, past the beat that teaches them: he knows them
+        if (order.indexOf(sv.beat) > order.indexOf("making-a-name")) for (const tr of TRICKS) S.known[tr.id] = true;
         enterBeat(sv.beat, { restored: true });
       } else enterBeat(order[0]);
     },

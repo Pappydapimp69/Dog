@@ -283,6 +283,7 @@ export function createPark(ctx) {
     if (!g) return;
     if (g.kind === "show") {
       if (g.phase === "open" && g.t > 60) end("No entries today? Next time!");
+      if (!g) return;
       if (g.phase === "round") {
         const known = TRICKS.filter((x) => S.known[x.id]);
         if (!g.call && g.t > 1.6) {
