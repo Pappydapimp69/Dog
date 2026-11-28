@@ -33,6 +33,7 @@ for (let iter = 0; iter < 900; iter++) {
   if (st.phase === "end") { console.log("THE END reached"); break; }
   if (st.cut) { await G(() => window.__game.skipCut()); await simw(200); continue; }
   const text = await G(() => { const g = window.__game, s = g.ctx.S.steps[g.stepIndex()]; return s ? (typeof s.text === "function" ? s.text(g.ctx) : s.text) : ""; });
+  if (sameT % 25 === 0) console.log(`  … ${st.beat} step ${st.step} "${text}" now=${st.now && st.now.label} target=${st.target && st.target.label}`);
   const far = st.target && Math.hypot(st.target.x - st.p.x, st.target.z - st.p.z) > 2.6;
   if (st.now && !far) {
     const v = st.now.verb;
@@ -75,7 +76,7 @@ for (let iter = 0; iter < 900; iter++) {
   if (/Make friends/.test(text)) {
     // greet the target, then satisfy their want
     const tg = st.target;
-    if (tg) { await G((t) => window.__game.ctx.place(t.x + 1.2, t.z + 1.2), tg); await simw(300); }
+    if (tg) { await G((t) => window.__game.ctx.place(t.x + 0.8, t.z + 0.8), tg); await simw(300); }
     const now = await G(() => window.__game.now());
     if (now) { await press("act"); await simw(250); await release("act"); await simw(300); }
     for (const k of ["trick1", "trick2", "bark"]) { await press(k); await simw(200); await release(k); await simw(2600); }
