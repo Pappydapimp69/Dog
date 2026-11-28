@@ -61,6 +61,8 @@ export function createCinema({ stage, player, input, cast, narrative }) {
       cur = { c, t: 0, prev: -1, shot: -1, ...o, wasFrozen: player.frozen, jump: null };
       player.frozen = true; player.cutCam = true; input.enabled = false;
       ui.root.classList.remove("hidden");
+      const sk = document.getElementById("cinema-skip");   // the skip hint names the button on the device in use
+      if (sk) sk.innerHTML = input.device === "touch" ? "tap for the next shot" : `hold <kbd>${input.glyph("skip")}</kbd> to skip`;
       skipHeld = 0;
     },
     skip() { if (cur) { cur.t = cur.c.dur; end(); } },

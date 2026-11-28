@@ -53,7 +53,7 @@ export async function createCast({ stage, world }) {
     /** Add (or replace) a named actor. who = human look or dog coat. */
     spawn(id, { kind = "person", who = id, seed = 1, x, z, heading = 0, ...rest } = {}) {
       api.remove(id);
-      const obj = kind === "dog" ? makeDog(who, seed, rest) : makePerson(who, seed, rest);
+      const obj = rest.reuse || (kind === "dog" ? makeDog(who, seed, rest) : makePerson(who, seed, rest));   // reuse: a body built earlier
       const a = wrapActor(id, obj, kind, { x, z, heading, who, ...rest });
       actors.set(id, a);
       return a;
@@ -62,9 +62,10 @@ export async function createCast({ stage, world }) {
     remove(id) { const a = actors.get(id); if (a) { group.remove(a.obj); actors.delete(id); } },
     clearStory(keep = []) { for (const id of [...actors.keys()]) if (!keep.includes(id)) api.remove(id); },
     /** Walk along points [{x,z}, …]; calls onArrive(actor) at the end. */
-    walk(a, pts, speed = a.walkSpeed, onArrive = null) {
-      if (typeof a === "string") a = actors.get(a);
+    walk(a, pts, speed = null, onArrive = null) {
+      if (typeof a === "string") a = actors.get(a);   // (resolve first: a default of a.walkSpeed on a name was undefined and froze her)
       if (!a) return;
+      speed = speed ?? a.walkSpeed;
       a.path = pts.map((p) => ({ x: p.x, z: p.z })); a.pi = 0; a.walkSpeed = speed; a.onArrive = onArrive; a.anim = null; a.faceTo = null;
     },
     stop(a) { if (typeof a === "string") a = actors.get(a); if (a) { a.path = null; a.speed = 0; } },
@@ -97,6 +98,7 @@ export async function createCast({ stage, world }) {
       for (let i = 0; i < n; i++) {
         const a = api.spawn("pdog" + i, { kind: "dog", who: coats[i % coats.length], seed: 10 + i, x: -100 + r() * 25, z: -25 + r() * 40 });
         a.roam = true; a.walkSpeed = 1.6 + r() * 2.2;
+        a.name = ["Pickles", "Juno", "Bruno", "Daisy", "Otis"][i % 5];
       }
     },
 

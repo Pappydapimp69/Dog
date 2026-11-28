@@ -31,8 +31,9 @@
     if (done) return; done = true;
     removeEventListener("keydown", go); removeEventListener("pointerdown", go);
     window.__splashAt = performance.now();
-    el.classList.add("out");
-    setTimeout(function () { el.classList.add("hidden"); }, 900);
+    // straight to the loading screen: the press must visibly land at once
+    lbl.textContent = ""; el.classList.add("out");
+    setTimeout(function () { el.classList.add("hidden"); }, 200);
     resolve();
   }
   if (/[?&]autostart/.test(location.search)) { done = true; el.classList.add("hidden"); resolve(); return; }
@@ -106,6 +107,7 @@
     <button data-act="bark" class="tb">BARK</button>
     <button data-act="sprint" class="tb">RUN</button>
     <button data-act="trick" class="tb">TRICK</button>
+    <button data-act="groom" class="tb" id="tb-groom">GROOM</button>
   </div>
   <button data-act="pause" class="tb pause">II</button>
 </div>
@@ -116,11 +118,7 @@
     <label class="opt"><input type="checkbox" id="opt-guide" checked> Quest markers (beacon, compass, arrow)</label>
     <label class="opt"><input type="checkbox" id="opt-motion"> Reduce camera motion</label>
     <label class="opt"><input type="checkbox" id="opt-mute"> Mute</label>
-    <div class="keys">
-      <div><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · drag / mouse to look</div>
-      <div><kbd>E</kbd> act · hold <kbd>F</kbd> scent · <kbd>B</kbd> bark · <kbd>T</kbd> tricks · <kbd>C</kbd> lie down</div>
-      <div id="pause-pad" class="hidden"><kbd>D-pad ▲▼</kbd> choose · <kbd>Ⓐ</kbd> select · <kbd>Ⓑ</kbd> back</div>
-    </div>
+    <div class="keys" id="pause-keys"></div>
     <div class="row"><button id="btn-resume" class="primary">Resume</button><button id="btn-restart">Restart story</button></div>
   </div>
 </div>

@@ -44,7 +44,7 @@ export function createPlayer({ col, groundAt, input, camera, audio }) {
   const p = {
     x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, heading: 0, speed: 0,
     onGround: true, stamina: 1, frozen: false, slow: 1, surrender: 1,
-    sprinting: false, anim: null, animT: 0,
+    sprinting: false, anim: null, animT: 0, noseDown: false,
     // camera
     camYaw: Math.PI, moveYaw: Math.PI, camPitch: CAM.PITCH, zoom: 1,
     followT: 0, lookHold: 0, camScale: 1, cutCam: null,
@@ -67,6 +67,7 @@ export function createPlayer({ col, groundAt, input, camera, audio }) {
       p.camPitch = Math.max(CAM.MIN_PITCH, Math.min(CAM.MAX_PITCH, p.camPitch + input.look.y));
       p.lookHold = CAM.LOOK_HOLD; p.followT = 0;
     }
+    if (input.pressed("camreset")) { p.camYaw = p.moveYaw = p.heading + Math.PI; p.camPitch = CAM.PITCH; p.followT = 0; p.lookHold = 0; }
     if (input.zoom) p.zoom = Math.max(0.6, Math.min(1.8, p.zoom + input.zoom));
 
     // ---- move
@@ -77,16 +78,17 @@ export function createPlayer({ col, groundAt, input, camera, audio }) {
     let mx = fx * iz + rx * ix, mz = fz * iz + rz * ix;
     const mag = Math.min(1, Math.hypot(mx, mz));
     let dir = null;
-    const canMove = !p.frozen;
+    const canMove = !p.frozen && !p.lock;
     p.sprinting = false;
     if (canMove && mag > 0.01) {
       dir = { x: mx / Math.hypot(mx, mz), z: mz / Math.hypot(mx, mz) };
       p.heading = Math.atan2(dir.x, dir.z);
       p.anim = null;
     }
-    const wantsSprint = input.held("sprint") && p.stamina > 0.02 && dir;
+    // nose to the ground (sniff held): a slow, careful walk and no running
+    const wantsSprint = input.held("sprint") && p.stamina > 0.02 && dir && !p.noseDown;
     if (wantsSprint) p.sprinting = true;
-    const top = (p.sprinting ? SPEED.sprint : mag > 0.75 ? SPEED.trot : SPEED.walk) * p.slow * p.surrender;
+    const top = (p.noseDown ? SPEED.walk * 0.5 : p.sprinting ? SPEED.sprint : mag > 0.75 ? SPEED.trot : SPEED.walk) * p.slow * p.surrender;
     const v = canMove ? stepVelocity({ x: p.vx, z: p.vz }, dir, top * mag, dt) : { x: 0, z: 0 };
     p.vx = v.x; p.vz = v.z;
     if (p.vx || p.vz) {

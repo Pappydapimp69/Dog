@@ -699,7 +699,26 @@ export function createDog({ coat = "biscuit", seed = 1, collar = false } = {}) {
       legW("bl", -0.2, REST.b[0] - 0.14, REST.b[1] + 0.16, REST.b[2] - 0.04), legW("br", -0.2, REST.b[0] - 0.14, REST.b[1] + 0.16, REST.b[2] - 0.04),
       restTail(0.25, 0.05), restEars(0.3), lid(LID_OPEN));
   };
-  const POSES = { stand, walk, trot, gallop, sit, lie, sleep, sniff, bark, shake, bow, jump, shiver, eat, scratch };
+  // groom: sitting, head swung back to lick the flank
+  const groom = () => {
+    const t = S.t, lick = 0.5 + 0.5 * Math.sin(t * 8), bout = sstep(-0.2, 0.4, Math.sin(t * 0.9));
+    const s = sit();
+    Object.assign(s, { "neck.y": 0.55 + 0.1 * Math.sin(t * 0.9), "head.y": 0.95, "neck.x": 0.6, "head.x": 0.55 + lick * 0.08 * bout, "head.z": 0.25, "body.z": -0.06,
+      "jaw.x": 0.06 + lick * 0.14 * bout, "tongue.pz": lick * 0.025 * bout, "tongue.x": 0.4 * bout });
+    Object.assign(s, restEars(0, 0.25), lid(LID_SOFT * 0.5 + LID_SHUT * 0.3));
+    return s;
+  };
+  // rear: up on the hind legs, forepaws high (to knock a can over)
+  const REAR_P = -1.0;
+  const rear = () => {
+    const t = S.t, paw = Math.sin(t * 6) * 0.12;
+    return cat(
+      { "body.x": REAR_P, "body.py": -0.2, "body.pz": 0.06, "neck.x": 0.55, "head.x": 0.35, "chest.x": -0.05 },
+      legW("fl", REAR_P, -1.1 + paw, -1.2, -0.7, -0.6), legW("fr", REAR_P, -1.0 - paw, -1.25, -0.75, -0.6),
+      legW("bl", REAR_P, -1.2, 1.3, -1.3, 0, 0.08), legW("br", REAR_P, -1.2, 1.3, -1.3, 0, 0.08),
+      restTail(0.35, 0.1), restEars(0.5), lid(LID_OPEN));
+  };
+  const POSES = { stand, walk, trot, gallop, sit, lie, sleep, sniff, bark, shake, bow, jump, shiver, eat, scratch, groom, rear };
 
   // secondary motion
   const earS = [new Spring(140, 7), new Spring(140, 7)], earSx = [new Spring(110, 8), new Spring(110, 8)];
@@ -707,6 +726,7 @@ export function createDog({ coat = "biscuit", seed = 1, collar = false } = {}) {
   const headW = new THREE.Vector3(), lastHead = new THREE.Vector3(); let headV = 0, lastHV = 0, headInit = false;
   let time = 0, wet = 0, wetApplied = -1;
   const wetCol = lin(mix(P.ramp("furBrown", 7)[1], P.furGray, 0.2));
+  const mudCol = lin(0x8f8470);   // dusty, greyed: reads against his brown coat
 
   function update(dt, state = {}) {
     dt = Math.min(dt || 0, 0.1);
@@ -779,11 +799,13 @@ export function createDog({ coat = "biscuit", seed = 1, collar = false } = {}) {
     tail[J.tailN - 1].rotation.y += tip * 0.05;
 
     // wet fur: darker, a touch richer, slicker
-    const wv = clamp(dog.userData.wet || 0, 0, 1);
-    if (wv !== wetApplied) {
-      wetApplied = wv;
-      fur.color.setRGB(1, 1, 1).lerp(wetCol.clone().multiplyScalar(1.15), wv * 0.6);
-      fur.roughness = lerp(furDry.rough, 0.42, wv);
+    // and dirt: a muddy grey-brown cast that grooming slowly takes away
+    const wv = clamp(dog.userData.wet || 0, 0, 1), dv = clamp(dog.userData.dirt || 0, 0, 1);
+    const key = Math.round(wv * 100) * 1000 + Math.round(dv * 100);
+    if (key !== wetApplied) {
+      wetApplied = key;
+      fur.color.setRGB(1, 1, 1).lerp(wetCol.clone().multiplyScalar(1.15), wv * 0.6).lerp(mudCol, dv * 0.7);
+      fur.roughness = lerp(lerp(furDry.rough, 1, dv * 0.6), 0.42, wv);
       fur.bumpScale = lerp(furDry.bump, 0.25, wv);
     }
   }
@@ -811,6 +833,7 @@ const item = (opts, wet0 = 0) => () => {
   const d = createDog(opts);
   const q = qs();
   d.userData.wet = q.get("wet") != null ? +q.get("wet") : wet0;
+  d.userData.dirt = q.get("dirt") != null ? +q.get("dirt") : 0;
   d.userData.update(0.016, { anim: q.get("anim") || "idle", t: 0, snap: true });
   const fj = q.get("focus") && d.userData.rig[q.get("focus")];
   if (fj && fj.isObject3D) { // debug framing: centre the gallery camera on a joint

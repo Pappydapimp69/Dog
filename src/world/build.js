@@ -292,7 +292,7 @@ export async function buildWorld(stage, { onProgress = () => {} } = {}) {
   return world;
 }
 
-const tick = () => new Promise((r) => setTimeout(r, 0));
+const tick = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let a frame paint
 
 function bakeUV(geo, tile) {
   const pos = geo.attributes.position, uv = geo.attributes.uv;

@@ -173,22 +173,22 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "dennis-whitfield",
-                "line": "Okay. Okay okay okay. Go on. You're a — dogs are fine. Dogs land on their feet.",
+                "line": "Okay. Out. Come on, out you get. ...You'll be fine. Dogs land on their feet.",
                 "timing_seconds": 14
               },
               {
                 "speaker": "dennis-whitfield",
-                "line": "That's cats. Whatever. Here. ...Don't look at me like that. He's GONE, all right? There's no house anymore.",
+                "line": "That's cats. Whatever. Here — chicken. ...Don't look at me like that. He used to do that.",
                 "timing_seconds": 22
               },
               {
                 "speaker": "NARRATION",
-                "line": "Humans think they can hide what they feel. But sorrow has a smell. He had been sweating it for days.",
+                "line": "Pine air-freshener. Wet concrete. Under it, his sweat: sour, days old.",
                 "timing_seconds": 33
               },
               {
                 "speaker": "NARRATION",
-                "line": "You sat. Sitting is the trick that always worked. Sitting is how you say: I will be good, come back.",
+                "line": "The red lights shrink to nothing. You sit. Sitting has always worked.",
                 "timing_seconds": 43
               }
             ]
@@ -276,22 +276,22 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "maya-flores",
-                "line": "Hey. No no — it's okay. It's okay. Look what I've got.",
+                "line": "Hey. Hi. Oh, you're soaked. Hang on — I've got something. Hang on.",
                 "timing_seconds": 10
               },
               {
                 "speaker": "maya-flores",
-                "line": "There you go. That's all of them, I'm sorry. You be somewhere dry, okay? Okay.",
+                "line": "That's the last one, sorry. Go find a doorway, okay? ...And don't follow me.",
                 "timing_seconds": 26
               },
               {
                 "speaker": "NARRATION",
-                "line": "The rain was taking every smell in the world. But not hers. Hers stayed lit: cinnamon. Lavender soap. Warm bread. And underneath — something older. Something you almost knew.",
+                "line": "Rain flattens every smell. Not hers: cinnamon, lavender soap, warm bread. And under it, something older.",
                 "timing_seconds": 38
               },
               {
                 "speaker": "NARRATION",
-                "line": "Follow it.",
+                "line": "Her trail hangs in the wet air. Your feet are already going.",
                 "timing_seconds": 52
               }
             ]
@@ -528,27 +528,27 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "lupe-ortega",
-                "line": "Maya. MAYA. If you feed it, it stays. That's not a bowl, that's a contract.",
+                "line": "Maya. MAYA. You feed it, it stays. That's not a bowl, that's a lease.",
                 "timing_seconds": 12
               },
               {
                 "speaker": "maya-flores",
-                "line": "It's raining, Lupe. It rained all night. ...Hey. You found me, huh? You're a good tracker, you know that?",
+                "line": "It's water, Lupe. Water's free. ...Hi, you. You found me? How'd you manage that?",
                 "timing_seconds": 18
               },
               {
                 "speaker": "errol-whitfield",
-                "line": "Biscuit! Where's my — THERE he is. There's my good dog.",
+                "line": "Biscuit! Where'd he go? Where's my — there he is. Look at you, you bum.",
                 "timing_seconds": 38
               },
               {
                 "speaker": "NARRATION",
-                "line": "Under the cinnamon. Under the soap. Wool. Pipe smoke. Wintergreen. HIM. She smells like him. She knew him — she touched his coat, she held his hand. She knows where he is.",
+                "line": "Under the cinnamon: wool. Pipe smoke. Wintergreen. It's on her sleeve. It's him.",
                 "timing_seconds": 49
               },
               {
                 "speaker": "NARRATION",
-                "line": "You have a name. You'd almost let the rain take it. Biscuit. Somebody is still carrying the smell of the man who gave it to you.",
+                "line": "Biscuit. The word comes back with the smell. It was his word for you.",
                 "timing_seconds": 60
               }
             ]
@@ -724,17 +724,17 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "errol-whitfield",
-                "line": "Biscuit. Hey. Curtain call. ...There it is! Ha — best dog. Best dog in the city. Don't tell the others.",
+                "line": "Hey. Biscuit. Big finish — curtain call. ...Ha! There it is. You ham. Don't tell the other dogs.",
                 "timing_seconds": 40
               },
               {
                 "speaker": "NARRATION",
-                "line": "Here is his chair, in the rain, with the trash. Humans throw away the things that smell most like them. You will never understand it. You are not required to understand it.",
+                "line": "His chair, out by the trash bags, in the rain. The cushion still smells of him.",
                 "timing_seconds": 58
               },
               {
                 "speaker": "NARRATION",
-                "line": "The ball smells like his hand. And under his hand — grass. Cedar. A hundred dogs. A green place. You know that smell. It's the oldest thing you know. It's where he found you.",
+                "line": "Under his hand on the ball: grass, cedar, a hundred dogs. The place he found you.",
                 "timing_seconds": 70
               }
             ]
@@ -834,12 +834,12 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "maya-flores",
-                "line": "...I know. I'm working on it. They keep saying spring. It IS spring, Errol.",
+                "line": "I called them again. They said spring. I said it IS spring. They said, later spring.",
                 "timing_seconds": 20
               },
               {
                 "speaker": "NARRATION",
-                "line": "She talks to the bench. The bench smells of him and so does she and so does the ball between your paws, and the whole world is made of him except the one place he should be.",
+                "line": "She talks to the bench, thirty feet down the wire. Neither of you turns.",
                 "timing_seconds": 30
               }
             ]
@@ -950,12 +950,12 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "NARRATION",
-                "line": "You found him. You followed a treat to a coat, a coat to a house, a house to a ball, a ball to the place where he found you. You are a good tracker. You did everything right.",
+                "line": "Treat to coat, coat to house, house to ball, ball to bench. You did it right.",
                 "timing_seconds": 26
               },
               {
                 "speaker": "NARRATION",
-                "line": "This is all of him that's left: a bench, out of the rain. You lie down inside the smell of him, and it is almost enough. Almost is what dogs are built to survive on.",
+                "line": "Wet wood, cold brass, his coat, faint. You lie down in it. It is almost enough.",
                 "timing_seconds": 44
               }
             ]
@@ -1033,22 +1033,22 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "officer-vega",
-                "line": "Yeah. I know. It's the one dry bench in the city and you found it. You're not even gonna make me work for this, are you.",
+                "line": "Hey, bud. I see you. ...You're not gonna make me run in this, are you.",
                 "timing_seconds": 12
               },
               {
                 "speaker": "officer-vega",
-                "line": "Easy. Easy. There. ...Fence-jumper, huh. Nine years, nobody breaks INTO the dog park. Just my luck I get the one romantic.",
+                "line": "Easy. Easy. ...Nine years. First one I ever had break IN to the dog park.",
                 "timing_seconds": 24
               },
               {
                 "speaker": "officer-vega",
-                "line": "Keep the ball. Everybody gets to keep one thing.",
+                "line": "No — keep it. I'm not writing up a ball.",
                 "timing_seconds": 41
               },
               {
                 "speaker": "NARRATION",
-                "line": "Through the wire, the green place got small, the way the red lights got small. You did not sit this time. Sitting is for when someone might come back.",
+                "line": "Through the wire, the green gets small, like the red lights did. You don't sit.",
                 "timing_seconds": 49
               }
             ]
@@ -1204,27 +1204,27 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "maya-flores",
-                "line": "...Hey. Hey, no, it's okay. It's okay. Look what I've got.",
+                "line": "Hi. Hey. ...Hang on. I've got something. Hang on.",
                 "timing_seconds": 28
               },
               {
                 "speaker": "maya-flores",
-                "line": "Sit? ...Oh god. Okay. Okay — shake. Other paw. OTHER paw — ha — okay.",
+                "line": "Sit? ...Oh. Okay. Shake? Other one. Other paw — ha. Okay. Okay.",
                 "timing_seconds": 40
               },
               {
                 "speaker": "maya-flores",
-                "line": "...Curtain call?",
+                "line": "Do you know — ...Curtain call?",
                 "timing_seconds": 60
               },
               {
                 "speaker": "maya-flores",
-                "line": "BISCUIT. Biscuit — I looked, I swear I looked, they told me you went upstate, I should've — I've got you. I've got you now. I'm not — I've got you.",
+                "line": "They told me upstate. And I let them tell me upstate.",
                 "timing_seconds": 70
               },
               {
                 "speaker": "officer-vega",
-                "line": "...His name's Biscuit? Good. Write it big. Strays get numbers. Dogs get names.",
+                "line": "Hold card says 4417. I'll need a name for the form.",
                 "timing_seconds": 84
               }
             ]
@@ -1345,22 +1345,22 @@ export const NARRATIVE = {
             "dialogue": [
               {
                 "speaker": "maya-flores",
-                "line": "Errol used to say — he used to — ...You know what, he'd hate this. All of you standing around not throwing anything.",
+                "line": "Errol used to say — he — ...You know what? He'd hate this. Nobody's throwing anything.",
                 "timing_seconds": 18
               },
               {
                 "speaker": "maya-flores",
-                "line": "He believed every dog in this city deserved one green place. I just — I get to be the one who opens the gate. That's the whole speech.",
+                "line": "I had cards. Lupe, I'm skipping the cards. ...I'll just get the gate.",
                 "timing_seconds": 36
               },
               {
                 "speaker": "NARRATION",
-                "line": "You put the ball where he can smell it, in the language that never lies: found her. Kept them. Good dog.",
+                "line": "His name, in brass, in the sun. The bench still smells of his coat.",
                 "timing_seconds": 72
               },
               {
                 "speaker": "NARRATION",
-                "line": "Home was never a place. It's a scent that comes looking for you, too. Hers is cinnamon, lavender, warm bread — and now, underneath, forever: you.",
+                "line": "Cut grass. Cedar. Cinnamon, close by. The ball is waiting where he sat.",
                 "timing_seconds": 95
               }
             ]

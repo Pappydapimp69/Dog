@@ -4,8 +4,9 @@
 // per-node evaporation: rain erodes exposed nodes, shelter keeps them). This
 // draws it: each node is a soft glowing mote hanging at nose height that
 // drifts along the trail in the direction it was laid, so a trail reads as a
-// ribbon flowing toward its end, not a scatter of dots. Holding the sniff
-// button dims the world so the ribbons carry the frame.
+// ribbon flowing toward its end, not a scatter of dots. A sniff lights the
+// field for a few seconds (LIT) and then it fades (FADE); holding the sniff
+// button keeps it lit. While lit the world dims so the ribbons carry the frame.
 
 import * as THREE from "three";
 import { ScentField, SCENT } from "../core/scent.js";
@@ -39,17 +40,20 @@ export function createScentView({ stage, getRain, shelterAt }) {
   stage.scene.add(points);
   const veil = document.getElementById("scent-veil");
 
-  let view = 0;          // 0..1 eased
-  let want = false, force = null;
+  let view = 0;          // 0..1
+  let litT = 0, force = null;
   const sources = new Map();   // id -> { x, z, color } emitting points (food bins, vents)
   const order = new Map();     // id -> running index so motes flow along the trail
   let seq = 0;
 
   const api = {
     field, SCENT,
+    LIT: 6, FADE: 2,
     get on() { return view > 0.5; },
     get amount() { return view; },
-    setHeld(v) { want = !!v; },
+    /** Light the field for `secs` (a sniff), after which it fades over FADE seconds. */
+    pulse(secs = api.LIT) { litT = Math.max(litT, secs); },
+    get lit() { return litT > 0; },
     force(v) { force = v; },
     /** Lay scent for a source at a point (rain/shelter decide how long it lasts). */
     emit(id, x, z, o = {}) {
@@ -86,9 +90,11 @@ export function createScentView({ stage, getRain, shelterAt }) {
     },
     update(dt, t) {
       field.update(dt);
-      const target = force != null ? (force ? 1 : 0) : (want ? 1 : 0);
-      view += (target - view) * Math.min(1, dt * 5);
-      if (veil) { veil.classList.toggle("hidden", view < 0.05); veil.style.opacity = view; }
+      litT = Math.max(0, litT - dt);
+      if (force != null) view += ((force ? 1 : 0) - view) * Math.min(1, dt * 5);
+      else if (litT > 0) view = Math.min(1, view + dt * 3);          // comes up over a third of a second
+      else view = Math.max(0, view - dt / api.FADE);                 // then fades out
+      if (veil) { veil.classList.toggle("hidden", view < 0.05); veil.style.opacity = view * 0.8; }
       points.visible = view > 0.02;
       if (!points.visible) return;
       let i = 0;

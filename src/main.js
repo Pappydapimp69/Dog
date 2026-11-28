@@ -31,10 +31,16 @@ const world = await buildWorld(stage, { onProgress: progress });
 const input = createInput(stage.renderer.domElement);
 const sfx = new Proxy({}, { get: (_, k) => (...a) => { try { if (audio && audio.ctx && typeof audio[k] === "function") return audio[k](...a); } catch (e) { /* audio is optional */ } } });
 
+progress(0.92);
 const player = createPlayer({ col: world.col, groundAt: world.groundAt, input, camera: stage.camera, audio: sfx });
 const game = await createGame({ stage, world, input, player, sfx, audio });
 progress(1);
 window.__game = game;
+// touch buttons only while the screen is what's being used
+const touchEl = document.getElementById("touch");
+const syncTouch = () => touchEl.classList.toggle("hidden", game.phase === "title" || input.device === "pad" || (input.device !== "touch" && !("ontouchstart" in window)));
+input.onDevice(syncTouch);
+game.onStart = syncTouch;
 window.__player = player;
 window.__stage = stage;
 
@@ -43,6 +49,7 @@ stage.renderer.compile(stage.scene, stage.camera);
 
 const btnNew = document.getElementById("btn-new"), btnCont = document.getElementById("btn-continue");
 btnNew.disabled = false; btnNew.textContent = "Begin";
+let readyAt = performance.now();
 if (game.hasSave()) { btnCont.classList.remove("hidden"); btnNew.textContent = "New story"; }
 btnNew.onclick = () => { startAudio(); document.getElementById("title").classList.add("hidden"); game.start({ fresh: true }); };
 btnCont.onclick = () => { startAudio(); document.getElementById("title").classList.add("hidden"); game.start({ fresh: false }); };
@@ -57,9 +64,10 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
   input.poll();
   // a controller (or E / Enter) can start the story from the title too
-  // ignore the press that dismissed the splash, so it cannot also skip the title
-  const splashGone = window.__splashAt !== undefined || !document.getElementById("splash") || document.getElementById("splash").classList.contains("hidden");
-  const settled = splashGone && (window.__splashAt === undefined || now - window.__splashAt > 350);
+  // the title takes a fresh press only once it is ready and has been on screen a
+  // moment, so a press (or a mash) from the splash or the loading wait can't skip it
+  const splashGone = window.__splashAt !== undefined || document.getElementById("splash").classList.contains("hidden");
+  const settled = splashGone && now - Math.max(readyAt, window.__splashAt || 0) > 600;
   if (game.phase === "title" && settled && !btnNew.disabled && (input.pressed("act") || input.pressed("pause"))) (btnCont.classList.contains("hidden") ? btnNew : btnCont).onclick();
   game.update(dt, t);
   stage.update(dt, player, t);

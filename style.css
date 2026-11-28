@@ -25,6 +25,7 @@ h2 { font: 700 28px var(--serif); margin: 0 0 14px; }
 .hint { color: #b8ae9f; font-size: 13px; margin: 14px 0 0; }
 .load { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden; }
 #load-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), var(--gold)); transition: width 0.2s; }
+#pause-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 13px; margin: 12px 0; }
 .opt { display: block; margin: 8px 0; padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; }
 #pause .focus { outline: 2px solid #f5c46a; outline-offset: 2px; }
 #pause .opt.focus { background: rgba(245,196,106,0.12); outline-offset: 0; }
@@ -102,6 +103,8 @@ h2 { font: 700 28px var(--serif); margin: 0 0 14px; }
 #scent-veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 55%, rgba(255,170,60,0.02), rgba(40,22,0,0.45)); mix-blend-mode: multiply; }
 #tricks { position: absolute; left: 50%; bottom: 140px; transform: translateX(-50%); display: flex; gap: 10px; pointer-events: auto; }
 #tricks button { min-width: 108px; }
+#tricks button.unknown { opacity: 0.45; }
+#tricks button.unknown::after { content: " (not yet)"; font-weight: 400; }
 
 /* ---- cinema ---- */
 #cinema { position: fixed; inset: 0; z-index: 20; pointer-events: auto; }
@@ -147,7 +150,7 @@ h2 { font: 700 28px var(--serif); margin: 0 0 14px; }
 #hud.cine #labels { display: none; }
 
 /* ---- ZP Studios splash ---- */
-#splash { z-index: 40; flex-direction: column; gap: 9vh; background: radial-gradient(ellipse at 50% 45%, #1b2133 0%, #0b0d14 70%); transition: opacity 0.9s ease; }
+#splash { z-index: 40; flex-direction: column; gap: 9vh; background: radial-gradient(ellipse at 50% 45%, #1b2133 0%, #0b0d14 70%); transition: opacity 0.18s ease-out; }
 #splash.out { opacity: 0; pointer-events: none; }
 .zp { display: flex; flex-direction: column; align-items: center; gap: 18px; animation: zpIn 1.6s cubic-bezier(.2,.7,.2,1) both; }
 .zp-ring { width: clamp(120px, 22vmin, 190px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;

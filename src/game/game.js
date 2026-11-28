@@ -17,6 +17,7 @@ import { createCues } from "./cues.js";
 import { createCinema } from "./cinema.js";
 import { createTraffic } from "./traffic.js";
 import { makeBeats } from "./beats.js";
+import { createPark } from "./park.js";
 import * as M from "../world/map.js";
 import { P } from "../art/palette.js";
 
@@ -49,8 +50,9 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
     friends: {}, people: [], trickMenu: false, lastTrick: null, idleT: 0,
     checkpoint: { x: M.RAIL_X - 2, z: M.STREETS.delancey.at, h: -Math.PI / 2 },
     reduceMotion: false, t: 0, beatT: 0,
+    busy: null, sniffHold: false, dirt: 0.55, known: {}, greeted: {},
   };
-  const listeners = { trick: [], bark: [], lie: [], eat: [] };
+  const listeners = { trick: [], bark: [], lie: [], eat: [], sniff: [], "trick-unknown": [] };
   const on = (ev, fn) => listeners[ev].push(fn);
   const emit = (ev, ...a) => { for (const f of [...listeners[ev]]) f(...a); };
   let interactables = [];
@@ -99,14 +101,31 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
     friendsMade: () => Object.values(S.friends).filter((f) => f.rapport >= 0.7),
     save: () => save(),
     sayAt(actor, text, secs = 3) { bubbles.push({ actor, text, t: secs }); },
+    busy: (anim, secs, onEnd) => busy(anim, secs, onEnd),
+    get isBusy() { return !!S.busy; },
+    /** Eat something: Biscuit stands still and eats for a moment, then it warms him. */
+    eat(warmth, after) {
+      busy("eat", 1.6, () => { S.warmth = Math.min(1, S.warmth + warmth); S.flags.fed = true; emit("eat"); after && after(); });
+      sfx.collect && sfx.collect("bone");
+    },
+    knows: (trick) => !!S.known[trick],
+    learn(trick) { if (S.known[trick]) return false; S.known[trick] = true; save(); return true; },
+    /** 0 (filthy) .. 1 (clean): how people take to him. */
+    get clean() { return 1 - S.dirt; },
+    dirty(amount) { S.dirt = Math.min(1, S.dirt + amount); },
   };
   const waits = [];
+  ctx.carryMakers = {};   // things to carry that aren't props (the park's frisbee)
+  /** A listener for the whole game (ctx.on's are dropped when the beat ends). */
+  ctx.listen = (ev, fn) => on(ev, fn);
 
   // speech bubbles (short lines over a person's head)
   const bubbles = [];
   const bubbleEl = document.createElement("div"); bubbleEl.id = "bubbles"; document.getElementById("hud").appendChild(bubbleEl);
   Object.assign(bubbleEl.style, { position: "absolute", inset: 0, pointerEvents: "none" });
 
+  const park = createPark(ctx);
+  ctx.park = park;
   const beats = makeBeats(ctx);
   const order = narrative.allBeatIds();
 
@@ -115,7 +134,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
     if (S.carry) { S.carry.mesh.removeFromParent(); S.carry = null; }
     if (!type) return;
     let mesh;
-    const fn = world.PR[type === "ball" ? "tennisBall" : type];
+    const fn = ctx.carryMakers[type] || world.PR[type === "ball" ? "tennisBall" : type];
     if (fn) mesh = fn({});
     else mesh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 24, 16), new THREE.MeshStandardMaterial({ color: 0xc8e04a }));
     const sock = dogUD.mouth || dog;
@@ -135,10 +154,51 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
   function doTrick(id) {
     const tr = TRICKS.find((t) => t.id === id); if (!tr) return;
     S.trickMenu = false; trickEl.classList.add("hidden");
-    if (player.frozen) return;
+    if (player.frozen || S.busy) return;
+    if (!S.known[id]) { if (!S.lessonNear) cues.hint(`Biscuit doesn't know ${tr.name} yet. Kids in the park teach tricks.`, 3.5); emit("trick-unknown", id); return; }
     S.dogAnim = tr.anim; S.dogAnimT = tr.secs; S.lastTrick = id;
     player.vx = player.vz = 0;
     emit("trick", id);
+  }
+
+  // ---- busy: a short animation that holds Biscuit still (sniffing the ground,
+  // eating, knocking a can over, greeting a dog); `onEnd` runs when it finishes
+  function busy(anim, secs, onEnd) {
+    S.busy = { anim, t: secs, onEnd }; player.lock = true; player.vx = player.vz = 0;
+    S.trickMenu = false; trickEl.classList.add("hidden");
+  }
+  function updateBusy(dt) {
+    if (!S.busy) return;
+    S.busy.t -= dt;
+    if (S.busy.t > 0) return;
+    const b = S.busy; S.busy = null; player.lock = false;
+    if (b.onEnd) b.onEnd();
+  }
+  // sniff: nose to the ground for a moment, then the scent lights up for a few
+  // seconds; keep holding to keep the nose down (slow walk, trail stays lit)
+  function startSniff(spot) {
+    S.sniffHold = true;
+    busy("sniff", 1.3, () => { scent.pulse(); emit("sniff"); if (spot && spot.run) spot.run(ctx); });
+  }
+
+  // ---- groom (alone) and greet (next to another dog), both on the groom button
+  function nearDog() {
+    let best = null, bd = 2.2;
+    for (const a of cast.actors.values()) {
+      if (a.kind !== "dog" || !a.visible || S.greeted[a.id + ":" + a.name]) continue;
+      const d = Math.hypot(a.x - player.x, a.z - player.z); if (d < bd) { bd = d; best = a; }
+    }
+    return best;
+  }
+  function greet(a) {
+    S.greeted[a.id + ":" + a.name] = true;   // ids are reused for different dogs; the name tells them apart
+    // side by side, head to tail: each dog's nose at the other's tail
+    const h = Math.atan2(a.x - player.x, a.z - player.z);
+    const bx = a.x + Math.cos(h) * 0.42, bz = a.z - Math.sin(h) * 0.42;
+    player.x = bx; player.z = bz; player.heading = h; player.vx = player.vz = 0;
+    const roam = a.roam; a.roam = false; cast.stop(a); a.anim = "sniff"; a.faceTo = null;
+    a.heading = h + Math.PI;
+    busy("sniff", 2.4, () => { a.anim = null; a.roam = roam; S.wag = 0.9; setTimeout(() => { S.wag = 0.3; }, 1500); });
   }
 
   // ---- beats
@@ -151,6 +211,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
     S.steps = beat.steps || []; S.stepDone = S.steps.map(() => false); S.beatT = 0;
     for (const st of S.steps) st._activated = false;
     S.useWarmth = !!beat.warmth; S.useVega = !!beat.vega;
+    park.setOpen(!!beat.park);   // the park is open in daylight beats
     if (beat.sky) stage.setSky(beat.sky, restored ? 0 : (beat.skyFade ?? 3));
     S.mood = beat.mood || (id === "the-gate-opens" ? "win" : beat.warmth || /kennel|cinnamon|fence|caught/.test(id) ? "tender" : "explore");
     sfx.setMood(S.mood);
@@ -196,18 +257,18 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
   // ---- save
   function save() {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ beat: S.beat, friends: S.friends, flags: { ...S.flags, finishing: false } }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ beat: S.beat, friends: S.friends, flags: { ...S.flags, finishing: false }, known: S.known, dirt: S.dirt, greeted: S.greeted }));
     } catch (e) { /* private mode */ }
   }
   function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { return null; } }
 
   // ---- what can the player do right now (the one source for prompts)
   function now() {
-    if (cinema.active || player.frozen) return null;
+    if (cinema.active || player.frozen || S.busy) return null;
     let best = null, bd = 1e9;
     const hx = Math.sin(player.heading), hz = Math.cos(player.heading);
-    for (const it of interactables) {
-      if (!it.when()) continue;
+    for (const it of [...interactables, ...park.options()]) {
+      if (it.when && !it.when()) continue;
       const x = typeof it.x === "function" ? it.x() : it.x, z = typeof it.z === "function" ? it.z() : it.z;
       const d = Math.hypot(x - player.x, z - player.z);
       if (d > it.r) continue;
@@ -215,6 +276,8 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       const score = d - facing * 0.6;
       if (score < bd) { bd = score; best = it; }
     }
+    // next to a dog he hasn't met: the groom button becomes Greet (once per dog, just for fun)
+    if (!best) { const a = nearDog(); if (a) best = { id: "greet-dog", verb: "groom", label: `Greet ${a.name || "the dog"}`, run: () => greet(a) }; }
     return best;
   }
   ctx.now = now;
@@ -250,7 +313,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
     const fwd = (pdx * Math.sin(van.rotation.y) + pdz * Math.cos(van.rotation.y)) / (pd || 1);
     const los = world.col.rayBlocked(van.position.x, van.position.z, player.x, player.z, 1.0, 10) >= 1;
     const seen = pd < 18 && fwd > 0.55 && los;
-    if (seen) S.notice = Math.min(1, S.notice + dt * (0.35 + (player.speed > 5 ? 0.25 : 0) + (S.dogAnim === "bark" ? 0.5 : 0)));
+    if (seen) S.notice = Math.min(1, S.notice + dt * (0.35 + (player.speed > 5 ? 0.25 : 0) + (S.dogAnim === "bark" ? 0.5 : 0)) * (0.7 + S.dirt * 0.6));
     else S.notice = Math.max(0, S.notice - dt * (chase ? 0.12 : 0.08));
     sfx.setMood(chase ? "alert" : S.mood || "explore");
     if (S.notice >= 1 && !chase) { chase = true; cues.toast("Spotted", "Vega's van is coming — get off the street!"); sfx.yelp && sfx.yelp(); }
@@ -295,11 +358,12 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
     start({ fresh }) {
       S.phase = "play";
       cues.show(true);
-      document.getElementById("touch").classList.toggle("hidden", !("ontouchstart" in window));
+      if (api.onStart) api.onStart();
       const sv = fresh ? null : load();
       if (fresh) { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
       if (sv && sv.beat && beats[sv.beat]) {
         S.friends = sv.friends || {}; Object.assign(S.flags, sv.flags || {});
+        S.known = sv.known || {}; S.dirt = sv.dirt ?? S.dirt; S.greeted = sv.greeted || {};
         enterBeat(sv.beat, { restored: true });
       } else enterBeat(order[0]);
     },
@@ -328,26 +392,37 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       if (paused) return;
       if (menuJustClosed) { menuJustClosed = false; return; } // the press that closed the menu is not also a game input
 
+      updateBusy(dt);
+      if (!input.held("sniff")) S.sniffHold = false;
+      player.noseDown = S.sniffHold && !S.busy && !cinema.active;
+      if (player.noseDown) scent.pulse(scent.LIT);
+      // groom / greet (held): grooming cleans him very slowly
+      S.grooming = false;
+      if (!cinema.active && !player.frozen && !S.busy && !nearDog() && input.held("groom") && player.speed < 0.3 && player.onGround) {
+        S.grooming = true; S.dirt = Math.max(0, S.dirt - dt * 0.006);
+      }
+
       // tricks / bark / lie / sniff
-      if (!cinema.active && !player.frozen) {
+      if (!cinema.active && !player.frozen && !S.busy) {
+        if (input.pressed("sniff")) { const n0 = now(); startSniff(n0 && n0.verb === "sniff" ? n0 : null); }
         if (input.pressed("trick")) {
           S.trickMenu = !S.trickMenu; trickEl.classList.toggle("hidden", !S.trickMenu);
           // label each trick with the button that does it on the device in use
           for (const b of trickEl.children) { const tr = TRICKS.find((x) => x.id === b.dataset.trick); b.textContent = input.device === "touch" ? tr.name : `${tr.name}  ${input.glyph(tr.key)}`; }
         }
         for (const tr of TRICKS) if (input.pressed(tr.key)) doTrick(tr.id);
+        if (S.trickMenu) for (const b of trickEl.children) b.classList.toggle("unknown", !S.known[b.dataset.trick]);
         if (input.pressed("bark")) { S.dogAnim = "bark"; S.dogAnimT = 0.6; sfx.bark(); emit("bark"); }
         if (input.pressed("lie")) { S.dogAnim = S.dogAnim === "lie" ? null : "lie"; S.dogAnimT = 0; if (S.dogAnim) emit("lie"); }
       }
-      scent.setHeld(input.held("sniff") && !cinema.active);
 
       // the act button
       const n = now();
       if (n && !S.trickMenu) {
-        cues.prompt(n.verb === "sniff" ? "sniff" : n.verb === "lie" ? "lie" : n.verb === "trick" ? "trick" : "act", typeof n.label === "function" ? n.label() : n.label);
-        const hold = n.hold || 0;
-        const key = n.verb === "sniff" ? "sniff" : n.verb === "lie" ? "lie" : "act";
-        if (hold > 0) {
+        const key = n.verb === "sniff" || n.verb === "lie" || n.verb === "groom" ? n.verb : "act";
+        cues.prompt(n.verb === "trick" ? "trick" : key, typeof n.label === "function" ? n.label() : n.label);
+        const hold = n.verb === "sniff" ? 0 : n.hold || 0;
+        if (key === "sniff") { /* handled by startSniff above */ } else if (hold > 0) {
           if (input.held(key)) { actHeld += dt; if (actHeld >= hold) { actHeld = 0; n.run(ctx); } } else actHeld = 0;
         } else if (input.pressed(key) || (key === "lie" && input.pressed("act"))) n.run(ctx);
       } else { cues.prompt(null); actHeld = 0; }
@@ -375,6 +450,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
         player.slow = S.warmth < 0.2 ? 0.72 : 1;
       } else { S.warmth = Math.min(1, S.warmth + dt * 0.05); player.slow = 1; }
       vegaUpdate(dt);
+      if (!cinema.active) park.update(dt);
 
       // beat
       if (beat && !cinema.active) {
@@ -409,7 +485,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       S.wet += (wantWet - S.wet) * dt * (wantWet ? 0.15 : 0.03);
       dog.position.set(player.x, player.y, player.z);
       dog.rotation.y = player.heading;
-      let anim = S.dogAnim;
+      let anim = S.busy ? S.busy.anim : player.noseDown ? "sniff" : S.grooming ? "groom" : S.dogAnim;
       if (!anim && player.speed < 0.2) {
         S.idleT += dt;
         if (scent.on) anim = "sniff";
@@ -418,6 +494,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       if (!player.onGround) anim = "jump";
       if (dogUD.update) dogUD.update(dt, { speed: player.speed, anim, wag: S.wag ?? 0.3, t });
       if (dogUD.wet !== undefined) dogUD.wet = S.wet;
+      dogUD.dirt = S.dirt;
       if (S.carry && !dogUD.mouth) S.carry.mesh.position.set(0, 0.45, 0.45);
 
       // footsteps
@@ -444,7 +521,8 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       }
       const extra = beat && beat.markers ? beat.markers(ctx) : [];
       if (van && S.useVega) extra.push({ x: van.position.x, z: van.position.z, kind: "danger", icon: "!" });
-      cues.update(dt, t, player, { people, extraMarkers: extra });
+      extra.push(...park.markers());
+      cues.update(dt, t, player, { people, extraMarkers: extra, sniffing: scent.amount > 0.6 && !cinema.active });
       cues.meters({ warm: S.useWarmth ? S.warmth : null, stamina: player.stamina, notice: S.useVega ? S.notice : null });
       updateBubbles(dt);
     },
@@ -468,7 +546,12 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
   let paused = false;
   const pauseEl = document.getElementById("pause");
   const btnResume = document.getElementById("btn-resume"), btnRestart = document.getElementById("btn-restart");
-  const pausePad = document.getElementById("pause-pad");
+  const pauseKeys = document.getElementById("pause-keys");
+  const KEYS_HELP = {
+    pad: [["L stick", "move"], ["R stick", "look"], ["R3", "camera behind"], ["LT hold", "run"], ["RT", "sniff (hold: nose down)"], ["Ⓐ", "act"], ["Ⓑ", "jump"], ["Ⓧ", "bark"], ["Ⓨ", "tricks"], ["D-pad ◀▲▶", "Sit · Shake · Curtain Call"], ["LB", "groom / greet a dog"], ["RB", "lie down"], ["D-pad ▲▼ Ⓐ Ⓑ", "this menu"]],
+    keys: [["WASD", "move"], ["mouse / drag", "look"], ["R", "camera behind"], ["Shift hold", "run"], ["F", "sniff (hold: nose down)"], ["E", "act"], ["Space", "jump"], ["B", "bark"], ["T or 1 2 3", "tricks"], ["G", "groom / greet a dog"], ["C", "lie down"], ["↑ ↓ E Esc", "this menu"]],
+    touch: [["left thumb", "move"], ["drag right side", "look"], ["SNIFF", "tap, or hold for nose down"], ["TRICK", "tricks"], ["GROOM", "groom / greet a dog"]],
+  };
   let menuItems = [], focusIx = 0, menuJustClosed = false, restartArmed = 0;
   function setFocus(i) {
     focusIx = (i + menuItems.length) % menuItems.length;
@@ -483,7 +566,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       // a pad or keyboard player moves a highlight through the rows; Resume is the default
       menuItems = [optGuide.closest(".opt"), optMotion.closest(".opt"), optMute.closest(".opt"), btnResume, btnRestart];
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      pausePad.classList.toggle("hidden", input.device !== "pad");
+      pauseKeys.innerHTML = (KEYS_HELP[input.device] || KEYS_HELP.keys).map(([k, v]) => `<span><kbd>${k}</kbd> ${v}</span>`).join("");
       disarmRestart(); setFocus(3);
     } else menuJustClosed = true;
   }

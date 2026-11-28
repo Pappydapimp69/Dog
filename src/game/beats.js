@@ -60,6 +60,8 @@ export function makeBeats(ctx) {
   const face = (a, p) => { if (a) a.faceTo = { x: p.x, z: p.z }; };
   const toward = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
   const tgt = (p, label, r) => ({ x: p.x, z: p.z, label, r });
+  /** A goal found by smell: no marker shows until a sniff lights its trail up close. */
+  const smell = (p, label, r, revealR) => ({ ...tgt(p, label, r), scent: true, revealR });
   let mayaScentAcc = 0;
   /** Maya leaves her own trail as she walks. */
   function mayaTrail(dt) {
@@ -89,7 +91,7 @@ export function makeBeats(ctx) {
     if (/thunder/.test(fx)) { sfx.thunder(); }
     if (/cut-to-black/.test(fx)) cinema.fadeTo(1, 0.3).then(() => cinema.fadeTo(0, 1.2));
     if (/cut-to-white/.test(fx)) { const f = document.getElementById("fade"); f.style.background = "#fff"; cinema.fadeTo(1, 0.4).then(() => cinema.fadeTo(0, 1.5)).then(() => { f.style.background = "#000"; }); }
-    if (/memory-flash/.test(fx)) memory("“Biscuit. Curtain call.” A man's voice, laughing.");
+    if (/memory-flash/.test(fx)) memory("A man laughing. “Big finish, Biscuit. Curtain call.”");
     if (/title-card/.test(fx)) cinema.card("", "Biscuit", "a dog story", 4);
   };
   const releaseScent = () => scent.force(null);
@@ -115,10 +117,13 @@ export function makeBeats(ctx) {
         label: f.type === "dumpster" ? "Nose the lid open" : "Knock the can over",
         run: () => {
           S.flags[key] = true; ctx.removeInteract(key); scent.dropSource(key);
-          if (f.obj.userData.tip) tipAnim(f.obj); else if (f.obj.userData.setLid) f.obj.userData.setLid(1);
-          sfx.collect && sfx.collect("bone"); ctx.setDogAnim("eat", 2.6);
-          S.flags.fed = true; S.warmth = Math.min(1, S.warmth + 0.18);
-          cues.hint("Scraps. Cold, but food.", 3);
+          // up on the hind legs and shove it over, then eat where it spilled
+          player.heading = Math.atan2(f.x - player.x, f.z - player.z);
+          ctx.busy("rear", 0.75, () => {
+            if (f.obj.userData.tip) tipAnim(f.obj); else if (f.obj.userData.setLid) f.obj.userData.setLid(1);
+            sfx.land && sfx.land(0.8); ctx.dirty(0.05);
+            ctx.busy("stand", 0.35, () => ctx.eat(0.4, () => cues.hint("Scraps. Cold, but food — you feel warmer.", 3)));
+          });
         },
       });
     }
@@ -164,7 +169,7 @@ export function makeBeats(ctx) {
 
   // ---------------------------------------------------------------- ACT 1
   B["cold-open-taillights"] = {
-    sky: "rain-night", skyFade: 0, cars: 3, cutBefore: true, noCard: true,
+    sky: "rain-night", skyFade: 0, cars: 0, cutBefore: true, noCard: true,
     spawn: { x: M.RAIL_X - 3, z: D + 1.6, h: -Math.PI / 2 },
     enter() {
       const sedan = ctx.spawnProp("dennisSedan", {}, M.RAIL_X - 1, D + 3.1, -Math.PI / 2);
@@ -185,11 +190,11 @@ export function makeBeats(ctx) {
   };
 
   B["a-treat-in-the-rain"] = {
-    sky: "rain-night", cars: 2, cutBefore: true,
+    sky: "rain-night", cars: 0, cutBefore: true,
     spawn: { x: M.RAIL_X - 3.5, z: D + 2.4, h: -Math.PI / 2 },
     enter() {
       ctx.setDogAnim("lie", 999);
-      spawn("maya", M.RAIL_X + 1, D + 6.5, -Math.PI / 2);
+      spawn("maya", M.RAIL_X - 1, D + 6.6, -Math.PI / 2);
       cast.walk("maya", [{ x: M.RAIL_X - 4, z: D + 5.5 }]);
     },
     cutOpts() {
@@ -203,7 +208,7 @@ export function makeBeats(ctx) {
       const m = cast.get("maya");
       if (m && !m.path) cast.walk(m, TRAIL.slice(1));
       scent.layRoute("maya", TRAIL);
-      cues.hint(`Hold ${ctx.input.glyph("sniff")} to smell her trail.`, 6);
+      cues.hint(`Press ${ctx.input.glyph("sniff")} to sniff for her trail. Hold it to keep your nose down.`, 7);
     },
     exit() {},
   };
@@ -217,10 +222,12 @@ export function makeBeats(ctx) {
       const m = cast.get("maya");
       if (m) cast.walk(m, TRAIL.slice(2), 2.0, (a) => cast.remove(a.id));
       this.turn = 0; this.refresh = 0; this.sniffed = 0;
+      ctx.on("sniff", () => { this.sniffed++; });
     },
     update(dt) {
       mayaTrail(dt);
-      if (ctx.input.held("sniff")) this.sniffed += dt;
+      // once she's out of sight up the street she is only a scent
+      const m = cast.get("maya"); if (m && ctx.dist(m.x, m.z) > 26) cast.remove("maya");
       // the corners she turned at
       const tp = TRAIL[TRAIL_TURNS[this.turn]];
       if (this.turn < TRAIL_TURNS.length - 1 && ctx.near(tp.x, tp.z, 6)) this.turn++;
@@ -233,8 +240,8 @@ export function makeBeats(ctx) {
       }
     },
     steps: [
-      { text: () => `Hold ${ctx.input.glyph("sniff")} to smell her trail`, done: (c) => B["the-trail-through-the-rain"].sniffed > 0.8 },
-      { text: "Follow the amber trail through the rain", target: () => { const b = B["the-trail-through-the-rain"]; const p = TRAIL[TRAIL_TURNS[b.turn]]; return tgt(p, "Her scent", 2); }, done: () => ctx.near(STOOP_STAND.x, STOOP_STAND.z, 3.5) },
+      { text: () => `Press ${ctx.input.glyph("sniff")} to sniff for her trail`, done: () => B["the-trail-through-the-rain"].sniffed > 0 },
+      { text: "Follow the amber trail through the rain", target: () => smell(STOOP_STAND, "Her door", 2), done: () => ctx.near(STOOP_STAND.x, STOOP_STAND.z, 3.5) },
     ],
   };
 
@@ -247,7 +254,7 @@ export function makeBeats(ctx) {
         this.scratched = true; ctx.setDogAnim("scratch", 2.4); ctx.removeInteract("door");
         sfx.yelp && setTimeout(() => sfx.yelp(), 1200);
         const win = T.wrenStreet44 && T.wrenStreet44.ud.mayaWindow;
-        cues.hint("A light comes on three floors up. Then it goes out.", 4.5);
+        cues.hint("Three floors up, a light comes on. Then off.", 4.5);
         void win;
       } });
     },
@@ -256,7 +263,7 @@ export function makeBeats(ctx) {
     ],
     async finish() {
       await ctx.wait(3.5);
-      cinema.card("", "Remember this door.", "", 3);
+      cinema.card("", "You will know this door.", "", 3);
       await ctx.wait(2.5);
     },
   };
@@ -268,9 +275,8 @@ export function makeBeats(ctx) {
       S.flags.fed = false; S.flags.slept = false;
       nightNeeds();
       ctx.interact({ id: "sleep", x: VENT.x, z: VENT.z, r: 2.3, verb: "lie", label: () => (S.flags.fed ? "Curl up against the warm vent" : "Too hungry to sleep — find food first"),
-        run: () => { if (!S.flags.fed) { cues.hint("Your stomach won't let you settle. Find food first.", 3); return; } S.flags.slept = true; ctx.setDogAnim("sleep", 999); } });
+        run: () => { if (!S.flags.fed) { cues.hint("Your belly won't let you settle. Food first.", 3); return; } S.flags.slept = true; ctx.dirty(0.04); ctx.setDogAnim("sleep", 999); } });
     },
-    markers: () => S.flags.fed ? [{ x: VENT.x, z: VENT.z, kind: "warm", icon: "♨" }] : [],
     steps: [
       { text: "Find something to eat (bins, dumpsters)", target: () => {
           // nearest unopened food
@@ -278,16 +284,16 @@ export function makeBeats(ctx) {
           for (const p of world.props) if ((p.type === "trashCan" || p.type === "dumpster") && !S.flags["food" + p.x.toFixed(0) + p.z.toFixed(0)] && Math.abs(p.x) < 100 && p.z > -60 && p.z < 60) {
             const d = ctx.dist(p.x, p.z); if (d < bd) { bd = d; best = p; }
           }
-          return best ? tgt(best, "Food", 1.2) : null;
+          return best ? smell(best, "Food", 1.2) : null;
         }, done: () => S.flags.fed },
-      { text: "Find somewhere warm to sleep", target: () => tgt(VENT, "Warm air", 1.6), done: () => S.flags.slept },
+      { text: "Find somewhere warm to sleep", target: () => smell(VENT, "Warm air", 1.6), done: () => S.flags.slept },
     ],
     async finish() {
       ctx.vega.reset();
       await ctx.wait(1.2);
       await cinema.fadeTo(1, 1.5);
       stage.setSky("predawn", 0);
-      cinema.card("", "4:40 a.m.", "The rain stops. The city smells new.", 3.2);
+      cinema.card("", "4:40 a.m.", "The rain quits. Every smell in the city comes back.", 3.2);
       await ctx.wait(2.5);
     },
     exit() { S.warmSpots = []; scent.dropSource("vent"); for (const k of Object.keys(S.flags)) if (k.startsWith("food")) scent.dropSource(k); },
@@ -300,6 +306,7 @@ export function makeBeats(ctx) {
       ctx.setDogAnim(null);
       await cinema.fadeTo(0, 1.5);
       this.met = false;
+      cues.hint(`You're a mess. Hold ${ctx.input.glyph("groom")} to groom — people take to a clean dog.`, 6);
     },
     steps: [
       { text: "Go back to her door", target: () => tgt(STOOP_STAND, "Her door", 1.5), done: () => ctx.near(STOOP_STAND.x, STOOP_STAND.z, 2.6) },
@@ -312,10 +319,10 @@ export function makeBeats(ctx) {
       cast.walk(m, [{ x: STOOP_STAND.x + 0.6, z: STOOP_STAND.z - 0.2 }]);
       await ctx.wait(1.6);
       face(m, player); m.anim = "crouch";
-      ctx.sayAt(m, "You again. You stayed dry? Liar.", 3.5);
+      ctx.sayAt(m, "You again? I said find a doorway.", 3.5);
       await ctx.wait(3.2);
-      ctx.sayAt(m, "Here. Half a roll. Don't tell Lupe.", 3);
-      ctx.setDogAnim("eat", 2.5);
+      ctx.sayAt(m, "Half a roll. Lupe counts them, so — shh.", 3);
+      ctx.eat(0.3);
       await ctx.wait(2.6);
       m.anim = null;
     },
@@ -332,7 +339,7 @@ export function makeBeats(ctx) {
       const go = () => {
         if (this.leg === GROCERY_STOP) {
           cast.walk(m, MORNING.slice(1, GROCERY_STOP + 1), 1.75, () => { m.faceTo = { x: 30, z: 6 }; setTimeout(() => { this.leg = GROCERY_STOP + 1; go(); }, 4200); });
-          ctx.sayAt(m, "Coffee. Then work.", 2.5);
+          ctx.sayAt(m, "Coffee first. Then I'm a person.", 2.5);
         } else {
           cast.walk(m, MORNING.slice(GROCERY_STOP + 1), 1.75, () => { this.arrived = true; });
         }
@@ -348,7 +355,7 @@ export function makeBeats(ctx) {
         for (const a of cast.crowd) if (Math.hypot(a.x - player.x, a.z - player.z) < 35) scent.emit("crowd", a.x, a.z, { force: true, y: 0.3 + Math.random() * 0.4 });
       }
       const m = cast.get("maya");
-      if (m) { const d = ctx.dist(m.x, m.z); this.lostT = d > 28 ? this.lostT + dt : 0; if (this.lostT > 0.1 && Math.round(this.lostT * 10) === 40) cues.hint(`Lost her? Hold ${ctx.input.glyph("sniff")} — the amber thread is hers.`, 4); }
+      if (m) { const d = ctx.dist(m.x, m.z); this.lostT = d > 28 ? this.lostT + dt : 0; if (this.lostT > 0.1 && Math.round(this.lostT * 10) === 40) cues.hint(`Lost her? Sniff (${ctx.input.glyph("sniff")}) — the amber thread is hers.`, 4); }
     },
     steps: [
       { text: "Follow Maya through the morning crowd", target: () => { const m = cast.get("maya"); return m ? { actor: m, label: "Maya" } : null; }, done: () => B["crossing-the-grid"].arrived && ctx.near(BAKERY_FRONT.x, BAKERY_FRONT.z, 9) },
@@ -375,22 +382,30 @@ export function makeBeats(ctx) {
 
   const FRIENDS = [
     { id: "lupe", who: "lupe", name: "Lupe", role: "baker", at: () => ({ x: BAKERY_FRONT.x + 2.2, z: BAKERY_FRONT.z + 0.4 }), want: "trick:sit",
-      ask: "Sit. Sit, and maybe we talk about a day-old.", thanks: "Hm. Manners. Fine — here." },
+      ask: "Off my stoop. ...Unless you can sit. Can you sit?", thanks: "Huh. Better manners than my customers. Here." },
     { id: "dade", who: "generic", seed: 4401, name: "Mr. Dade", role: "laundromat", at: () => ({ x: G - 7.4, z: -15 }), want: "bark-pigeons",
-      ask: "These pigeons! On my awning every day. Can't you do something?", thanks: "Ha! Look at them go. Good dog!" },
+      ask: "Pigeons on my awning again. Bark 'em off for me?", thanks: "Ha! Look at 'em scatter! You're hired." },
     { id: "theo", who: "generic", seed: 77, scale: 0.68, name: "Theo", role: "kid", at: () => ({ x: -22, z: W + 8.6 }), want: "fetch-toy",
-      ask: "My ball rolled away. It's red. Can you find it?", thanks: "You found it! Mom! The dog found it!" },
+      ask: "I lost my red ball. It rolled. Can you find it?", thanks: "MOM! The dog got my ball! It's all slobbery!" },
     { id: "ruiz", who: "generic", seed: 2302, name: "Ms. Ruiz", role: "crossing guard", at: () => ({ x: G - 8, z: D + 8.2 }), want: "trick:shake",
-      ask: "You look like a dog who shakes hands. Prove it.", thanks: "A gentleman! Every morning, you hear me?" },
+      ask: "Morning, sir. On my corner, we shake. Paw?", thanks: "There he is. Same time tomorrow, sir." },
   ];
   const TOY = { x: -36, z: W - 7.6 };
 
+  // the park lesson, as a target: the kid if a lesson is on, else the park gate
+  const lessonTarget = () => {
+    const g = ctx.park.gathering, kid = g && g.kind === "lesson" && cast.get(g.lead);
+    return kid ? { actor: kid, label: "Kids teaching tricks" } : tgt({ x: M.PARK_GATE.x - 3, z: M.PARK_GATE.z }, "The park", 2);
+  };
   B["making-a-name"] = {
-    sky: "noon", cars: 12, crowd: 12, vega: true,
+    sky: "noon", cars: 12, crowd: 12, vega: true, park: true,
     spawn: () => ({ x: BAKERY_FRONT.x - 4, z: BAKERY_FRONT.z - 2, h: -Math.PI / 2 }),
     enter() {
       this.made = 0;
       const self = this;
+      cues.hint("The park is open in the daytime. Crowds gather there — and the kids teach tricks.", 6);
+      ctx.park.prefer = () => (ctx.TRICKS.every((t) => ctx.knows(t.id)) ? null : "lesson");
+      ctx.park.want("lesson");
       for (const f of FRIENDS) {
         const p = f.at();
         const a = cast.spawn(f.id, { who: f.who, seed: f.seed || 1, x: p.x, z: p.z, heading: Math.PI, name: f.name });
@@ -427,42 +442,46 @@ export function makeBeats(ctx) {
     update(dt, c) { if (this.birds) this.birds.update(dt, S.t); this.made = ctx.friendsMade().length; },
     markers: () => FRIENDS.filter((f) => S.friends[f.id] && S.friends[f.id].rapport < 0.7).map((f) => { const a = cast.get(f.id); return a ? { x: a.x, z: a.z, kind: "person", icon: "?" } : null; }).filter(Boolean),
     steps: [
-      { text: "Make friends on the block", count: () => `${Math.min(3, ctx.friendsMade().length)}/3`,
+      { text: "Learn tricks from the kids in the park", count: () => `${ctx.TRICKS.filter((t) => ctx.knows(t.id)).length}/3`,
+        target: () => lessonTarget(), done: () => ctx.TRICKS.every((t) => ctx.knows(t.id)), onActive: () => ctx.park.want("lesson") },
+      { text: "Make friends on the block", count: () => `${Math.min(3, FRIENDS.filter((f) => S.friends[f.id] && S.friends[f.id].rapport >= 0.7).length)}/3`,
         target: () => {
           let best = null, bd = 1e9;
           for (const f of FRIENDS) { if (S.friends[f.id] && S.friends[f.id].rapport >= 0.7) continue; const a = cast.get(f.id); if (!a) continue; const d = ctx.dist(a.x, a.z); if (d < bd) { bd = d; best = a; } }
           if (best && ctx.carrying === "redball") best = cast.get("theo");
           const want = FRIENDS.find((f) => f.id === (best && best.id));
           if (want && want.want === "fetch-toy" && want.asked && ctx.carrying !== "redball") return tgt(TOY, "Red ball", 1);
+          // asked for a trick he doesn't know yet: the kids in the park teach it
+          if (want && want.asked && /^trick:/.test(want.want) && !ctx.knows(want.want.slice(6))) return lessonTarget();
           return best ? { actor: best, label: best.name } : null;
         },
-        done: () => ctx.friendsMade().length >= 3 },
+        done: () => FRIENDS.filter((f) => S.friends[f.id] && S.friends[f.id].rapport >= 0.7).length >= 3 },
       { text: "Go see Maya at the bakery", target: () => { const m = cast.get("maya"); return m ? { actor: m, label: "Maya" } : null; }, done: () => { const m = cast.get("maya"); return m && ctx.near(m.x, m.z, 2.6); },
         onActive: () => { const m = spawn("maya", BAKERY_FRONT.x + 0.8, BAKERY_FRONT.z, Math.PI); m.anim = "idle"; } },
     ],
     async finish() {
       const m = cast.get("maya"); face(m, player);
       ctx.setDogAnim("sit", 4); m.anim = "crouch";
-      ctx.sayAt(m, "Somebody taught you that, huh?", 3); await ctx.wait(3);
-      ctx.sayAt(m, "Somebody loved you.", 3); await ctx.wait(3.4);
+      ctx.sayAt(m, "Who taught you that, huh?", 3); await ctx.wait(3);
+      ctx.sayAt(m, "Knew an old man had a dog like you. ...Anyway.", 3); await ctx.wait(3.4);
       m.anim = null;
     },
-    exit() { for (const o of this._temps || []) o.removeFromParent(); for (const f of FRIENDS) cast.remove(f.id); cast.remove("maya"); },
+    exit() { ctx.park.prefer = null; for (const o of this._temps || []) o.removeFromParent(); for (const f of FRIENDS) cast.remove(f.id); cast.remove("maya"); },
   };
 
   const FRAGS = [
-    { x: M.PLACES["bakery-vent"].x, z: M.PLACES["bakery-vent"].z - 1.6, text: "Her coat, and under it, him. Stronger here, where she stops for air." },
-    { x: STOOP_STAND.x + 1, z: STOOP_STAND.z, text: "Her door. The blue thread goes in with her, and out again every day." },
-    { x: -30, z: W + 8.4, text: "She walks this way. Not home. Somewhere else." },
-    { x: PE + 8.4, z: W - 8.6, text: "She always stops here. On this corner. Every day." },
-    { x: PORCH.x - 2, z: PORCH.z, text: "This one isn't hers. It's his." },
+    { x: M.PLACES["bakery-vent"].x, z: M.PLACES["bakery-vent"].z - 1.6, text: "Where she leans on her break. His wool, thick on the bricks." },
+    { x: STOOP_STAND.x + 1, z: STOOP_STAND.z, text: "Her door. The blue thread goes in with her and comes back out." },
+    { x: -30, z: W + 8.4, text: "She comes this way often. Not toward home." },
+    { x: PE + 8.4, z: W - 8.6, text: "She stops on this corner. Same spot, day after day." },
+    { x: PORCH.x - 2, z: PORCH.z, text: "Not her at all. Only him. Old, and close." },
   ];
   B["the-old-scent-runs-deep"] = {
     sky: "dusk", cars: 6, crowd: 4,
     spawn: () => ({ x: BAKERY_FRONT.x - 6, z: BAKERY_FRONT.z - 2, h: Math.PI / 2 }),
     enter() {
       this.found = 0;
-      cues.hint("Dusk. The air goes still — the old blue scent is readable now.", 5);
+      cues.hint("Dusk. The air goes still, and the old blue scent lifts off the pavement.", 5);
       FRAGS.forEach((f, i) => {
         sniffSpot("frag" + i, f, "Read the old scent", () => {
           if (this.found !== i) return;
@@ -474,14 +493,13 @@ export function makeBeats(ctx) {
       });
       scent.source("frag0", FRAGS[0].x, FRAGS[0].z, "errol", 1);
     },
-    markers: () => { const f = FRAGS[B["the-old-scent-runs-deep"].found]; return f ? [{ x: f.x, z: f.z, kind: "under", icon: "~" }] : []; },
     steps: [
-      { text: () => `Find the old blue scent and hold ${ctx.input.glyph("sniff")} to read it`, count: () => `${B["the-old-scent-runs-deep"].found}/${FRAGS.length}`,
-        target: () => { const f = FRAGS[B["the-old-scent-runs-deep"].found]; return f ? tgt(f, "Old scent", 1.2) : null; }, done: () => B["the-old-scent-runs-deep"].found >= FRAGS.length },
+      { text: () => `Sniff out the old blue scent (${ctx.input.glyph("sniff")} where it's strongest)`, count: () => `${B["the-old-scent-runs-deep"].found}/${FRAGS.length}`,
+        target: () => { const f = FRAGS[B["the-old-scent-runs-deep"].found]; return f ? smell(f, "Old scent", 1.2) : null; }, done: () => B["the-old-scent-runs-deep"].found >= FRAGS.length },
     ],
     async finish() {
       await ctx.wait(1);
-      cinema.card("", "12 Peralta Street", "A little clapboard house with a FOR SALE sign — across from a fenced green field.", 4.5);
+      cinema.card("", "12 Peralta Street", "Clapboard, a FOR SALE sign, and a fenced green field across the street.", 4.5);
       await ctx.wait(4);
     },
     exit() { scent.clear("errol"); },
@@ -494,7 +512,7 @@ export function makeBeats(ctx) {
       this.stage = 0; this.okSince = null;
       ctx.interact({ id: "porch", x: PORCH.x, z: PORCH.z, r: 2.6, verb: "lie", label: "Lie on the porch step", when: () => this.stage === 0, run: () => {
         this.stage = 1; ctx.setDogAnim("lie", 999);
-        memory("The loose board. The smell of his boots. Home.");
+        memory("The loose board. His boots on it, a thousand times.");
         setTimeout(() => this.dennisOut(), 3800);
       } });
       ctx.spawnProp("forSaleSign", {}, PORCH.x - 3.5, PORCH.z + 3.5, -Math.PI / 2);
@@ -502,10 +520,10 @@ export function makeBeats(ctx) {
     dennisOut() {
       const d = spawn("dennis", PORCH.x + 1.6, PORCH.z, -Math.PI / 2);
       face(d, player); d.anim = "shoo";
-      ctx.sayAt(d, "Oh, you have GOT to be — GET! Go!", 3);
+      ctx.sayAt(d, "You? Are you KIDDING me? Go! Get!", 3);
       ctx.setDogAnim(null);
       this.stage = 2;
-      setTimeout(() => { ctx.sayAt(d, "Yeah, animal control? There's a stray at — Peralta, twelve—", 3.5); ctx.vega.alarm(0.75); }, 2200);
+      setTimeout(() => { ctx.sayAt(d, "Animal control? Stray dog. Twelve Peralta. No, not mine.", 3.5); ctx.vega.alarm(0.75); }, 2200);
     },
     update() { const d = cast.get("dennis"); if (d && this.stage >= 2) { face(d, player); } },
     steps: [
@@ -515,7 +533,7 @@ export function makeBeats(ctx) {
         onDone: () => { S.useVega = true; ctx.vega.alarm(1); } },
       { text: "Shake off Vega's van", hidden: true, done: () => { const b = B["the-empty-house"]; if (ctx.vega.chase || S.notice >= 0.4 || b.okSince == null) b.okSince = S.t; return S.t - b.okSince > 3; } },
     ],
-    async finish() { cues.hint("From now on, you're Vega's open case.", 4); S.useVega = false; ctx.vega.reset(); await ctx.wait(2); },
+    async finish() { cues.hint("Vega has your description now. The white van will be looking.", 4); S.useVega = false; ctx.vega.reset(); await ctx.wait(2); },
     exit() { cast.remove("dennis"); },
   };
 
@@ -531,7 +549,7 @@ export function makeBeats(ctx) {
       scent.source("ball", M.PLACES.curb.x, M.PLACES.curb.z, "errol", 1);
       ctx.interact({ id: "ball", x: M.PLACES.curb.x + 0.8, z: M.PLACES.curb.z, r: 2.2, when: () => this.ball.visible, label: "Take his tennis ball", run: () => {
         this.ball.visible = false; ctx.carry("ball"); scent.dropSource("ball"); S.flags.hasBall = true;
-        memory("Errol's ball. It smells like his hand.");
+        memory("Errol's ball. Felt, old spit, and his hand.");
       } });
     },
     cutOpts() { return { anchor: M.PLACES.curb, onEffect: effect, onStage: stageCue("none") }; },
@@ -549,11 +567,10 @@ export function makeBeats(ctx) {
       scent.layRoute("park", [{ x: M.PLACES.curb.x, z: M.PLACES.curb.z }, GATE_OUT, { x: M.PARK_GATE.x - 6, z: M.PARK_GATE.z }], 1.5, { y: 1.1 });
       this.lay = false;
       ctx.interact({ id: "lie-corner", x: CORNER_OUT.x, z: CORNER_OUT.z, r: 2.6, verb: "lie", label: "Lie down with the ball", run: () => { this.lay = true; ctx.setDogAnim("lie", 999); } });
-      ctx.interact({ id: "gate", x: GATE_OUT.x, z: GATE_OUT.z, r: 2.4, label: "Push at the gate", run: () => { ctx.removeInteract("gate"); cues.hint("Latched. Chained. Inside: cedar chips, a pavilion, and one green bench with something under a tarp.", 5); } });
+      ctx.interact({ id: "gate", x: GATE_OUT.x, z: GATE_OUT.z, r: 2.4, label: "Push at the gate", run: () => { ctx.removeInteract("gate"); cues.hint("Latched and chained. Inside: cedar chips, a pavilion, a bench with something under a tarp.", 5); } });
     },
-    markers: () => [{ x: M.PARK_GATE.x, z: M.PARK_GATE.z, kind: "scent", icon: "❦" }],
     steps: [
-      { text: "Follow the green park smell on the wind", target: () => tgt(GATE_OUT, "Cut grass, cedar", 1.5), done: () => ctx.near(GATE_OUT.x, GATE_OUT.z, 3) },
+      { text: "Follow the green park smell on the wind", target: () => smell(GATE_OUT, "Cut grass, cedar", 1.5, 24), done: () => ctx.near(GATE_OUT.x, GATE_OUT.z, 3) },
       { text: "The gate is latched. Find his corner of the fence", target: () => tgt(CORNER_OUT, "His corner", 1.2), done: () => ctx.near(CORNER_OUT.x, CORNER_OUT.z, 2.6) },
       { text: "Lie down with the ball", target: () => tgt(CORNER_OUT, "Lie down", 1), done: () => B["the-washing-rain"].lay },
     ],
@@ -569,16 +586,16 @@ export function makeBeats(ctx) {
 
   // ---------------------------------------------------------------- ACT 3
   const SHELTERS = [
-    { id: "vent", p: VENT, label: "The dryer vent", fail: "The alley is a river. The vent is cold and under water." },
-    { id: "under", p: UNDER, label: "The underpass", fail: "Men around a barrel fire. A bottle smashes by your paws — “Get outta here!”" },
-    { id: "stoop", p: STOOP_STAND, label: "Her stoop", fail: "No overhang. Her window is dark." },
+    { id: "vent", p: VENT, label: "The dryer vent", fail: "The alley's a river. The vent's gone cold, half under water." },
+    { id: "under", p: UNDER, label: "The underpass", fail: "A barrel fire, men around it. Glass breaks by your paws. “Beat it!”" },
+    { id: "stoop", p: STOOP_STAND, label: "Her stoop", fail: "No roof over her stoop. Her window stays dark." },
   ];
   const CRATE = { x: M.PARK.x1 + 0.5, z: M.FENCE_CORNER.z - 6 };   // hard against the fence: the only way over
   B["the-storm"] = {
     sky: "storm", cars: 2, warmth: true, vega: false,
     spawn: () => ({ x: CORNER_OUT.x, z: CORNER_OUT.z, h: Math.PI / 2 }),
     enter() {
-      S.flags.storm = true; S.warmth = Math.min(S.warmth, 0.8);
+      S.flags.storm = true; S.warmth = Math.min(S.warmth, 0.8); ctx.dirty(0.25);
       if (S.flags.hasBall) ctx.carry("ball");
       this.tried = 0; this.onBench = false;
       // the barrel fire under the bridge
@@ -600,7 +617,7 @@ export function makeBeats(ctx) {
         this.tried++;
       }
       if (this.tried >= 3 && !S.flags.inPark && ctx.near(CRATE.x, CRATE.z, 3.2) && !this.crateHint) { this.crateHint = true; cues.hint(`Jump (${ctx.input.glyph("jump")}) onto the crate, then run and jump again toward the fence.`, 6); }
-      if (player.x < M.PARK.x1 - 0.5 && player.z > M.PARK.z0 && player.z < M.PARK.z1 && !S.flags.inPark) { S.flags.inPark = true; cues.toast("Over the fence", "The forbidden thing. You did it anyway."); }
+      if (player.x < M.PARK.x1 - 0.5 && player.z > M.PARK.z0 && player.z < M.PARK.z1 && !S.flags.inPark) { S.flags.inPark = true; cues.toast("Over the fence", "Wet cedar under your paws. You're in."); }
     },
     markers: () => B["the-storm"].tried >= 3 ? [{ x: M.BENCH.x, z: M.BENCH.z, kind: "scent", icon: "❦" }] : [],
     steps: [
@@ -648,7 +665,7 @@ export function makeBeats(ctx) {
     ],
     async finish() {
       const v = cast.get("vega");
-      if (v) { face(v, player); v.anim = "crouch"; ctx.sayAt(v, "Okay. Okay, buddy. I got you. You're done running.", 3.5); }
+      if (v) { face(v, player); v.anim = "crouch"; ctx.sayAt(v, "Okay. Okay, bud. That's enough. I've got you.", 3.5); }
       ctx.setDogAnim("lie", 999);
       await ctx.wait(3.5);
       await cinema.fadeTo(1, 1.4);
@@ -671,19 +688,21 @@ export function makeBeats(ctx) {
     spawn: () => { kennel(); return { x: KENNEL.x, z: KENNEL.z, h: Math.PI }; },
     async enter() {
       stage.setSky("noon", 0); stage.setSky("overcast", 0);
-      this.read = false; this.waited = false;
+      S.dirt = Math.min(S.dirt, 0.12);   // intake hosed him down
+      this.read = false; this.waited = false; this.sniffs = 0;
       ctx.spawnProp("waterBowl", { full: true }, KENNEL.x + 0.7, KENNEL.z - 1.2);
       await cinema.fadeTo(0, 1.4);
       cinema.card("City Animal Services", "STRAY HOLD — 72 HRS", "", 3.5);
     },
-    update(dt) { if (ctx.input.held("sniff")) { this.sniffT = (this.sniffT || 0) + dt; if (this.sniffT > 1 && !this.read) { this.read = true; cues.hint("Bleach. Fear. Wet concrete. Nothing to follow.", 5); } } },
+    update() { if (this.sniffs && !this.read) { { this.read = true; cues.hint("Bleach over everything. Wet concrete, other dogs' fear. No trail.", 5); } } },
     steps: [
-      { text: () => `Hold ${ctx.input.glyph("sniff")} — read the air`, done: () => B["the-gray-kennel"].read },
+      { text: () => `Sniff (${ctx.input.glyph("sniff")}) — read the air`, done: () => B["the-gray-kennel"].read,
+        onActive: () => ctx.on("sniff", () => { B["the-gray-kennel"].sniffs = 1; }) },
       { text: () => `Lie down (${ctx.input.glyph("lie")}) and wait`, done: () => B["the-gray-kennel"].waited, onActive: () => {
         ctx.on("lie", async () => {
           const b = B["the-gray-kennel"]; if (b.waited || b.waiting) return;
           b.waiting = true;
-          for (const h of HOLD_STAMPS) { cinema.card("STRAY HOLD", `${h} HRS`, h === 48 ? "One voice down the row never answers today." : "", 2.6); await ctx.wait(3); }
+          for (const h of HOLD_STAMPS) { cinema.card("STRAY HOLD", `${h} HRS`, h === 48 ? "Down the row, a beagle leaves on a leash. Not you." : "", 2.6); await ctx.wait(3); }
           b.waited = true;
         });
       } },
@@ -698,11 +717,11 @@ export function makeBeats(ctx) {
       const l = spawn("lupe", BAKERY_FRONT.x + 1, BAKERY_FRONT.z, Math.PI); l.anim = "talk";
       const m = spawn("maya", BAKERY_FRONT.x - 1, BAKERY_FRONT.z + 0.3, Math.PI / 2);
       const voices = recognitionVoices(Object.values(S.friends).map((f) => ({ ...f, cname: f.name })));
-      const lines = [{ speaker: "NARRATION", line: "Vega pins a new photo to her found-pets board: brown mutt, Peralta Run, holding a tennis ball." }];
-      const said = { lupe: "The trick one. The bakery dog.", dade: "That's the pigeon dog!", theo: "That's the dog who found my ball!", ruiz: "He shakes hands. Every morning." };
+      const lines = [{ speaker: "NARRATION", line: "Vega pins a photo up: brown mutt, gray muzzle, a tennis ball he won't drop." }];
+      const said = { lupe: "That's the one who sits for day-olds.", dade: "Hey — that's my pigeon guy!", theo: "Mom. MOM. That's the ball dog!", ruiz: "That's my gentleman. He shakes." };
       for (const v of voices) { const f = Object.values(S.friends).find((x) => x.name === v.name); if (f && said[f.id] && f.id !== "lupe") lines.push({ speaker: "NARRATION", line: `${v.name}: “${said[f.id]}”` }); }
-      lines.push({ speaker: "lupe-ortega", line: "That stray. Vega picked him up in the storm. He'd jumped the fence — to sleep on Errol's bench, of all the—" });
-      lines.push({ speaker: "NARRATION", line: "Maya is already untying her apron." });
+      lines.push({ speaker: "lupe-ortega", line: "Look. Your stray. They took him off Errol's bench, in the storm. ...Well? Go. He's the bakery's dog now." });
+      lines.push({ speaker: "NARRATION", line: "Maya's apron is on the counter before Lupe finishes." });
       const cut = { duration_estimate_seconds: lines.length * 4.6 + 2, camera: [{ shot: "wide static held", target: "lupe-ortega", timing_seconds: 0 }, { shot: "medium two-shot", target: "maya-flores", timing_seconds: lines.length * 2.3 }],
         dialogue: lines.map((d, i) => ({ ...d, timing_seconds: i * 4.6 })), effects: [] };
       await ctx.playCut(cut, { anchor: BAKERY_FRONT });
@@ -720,7 +739,7 @@ export function makeBeats(ctx) {
       const v = spawn("vega", KENNEL.x + 1.6, KENNEL.z + 3.4, Math.PI);
       void v;
       this.bowed = false;
-      ctx.on("trick", (id) => { if (id === "bow") this.bowed = true; else cues.hint("She watches. That's not it. The one only Errol knew…", 3); });
+      ctx.on("trick", (id) => { if (id === "bow") this.bowed = true; else cues.hint("She's still waiting. Not that one — the one he taught you.", 3); });
     },
     cutOpts() { return { anchor: KENNEL, onEffect: effect, onStage: stageCue("maya") }; },
     afterCut() {
@@ -734,10 +753,10 @@ export function makeBeats(ctx) {
     async finish() {
       const m = cast.get("maya");
       await ctx.wait(2.6);
-      if (m) { m.anim = "crouch"; ctx.sayAt(m, "…Biscuit?", 3); }
+      if (m) { m.anim = "crouch"; ctx.sayAt(m, "Oh. …Biscuit.", 3); }
       S.wag = 1;
       await ctx.wait(3.2);
-      if (m) ctx.sayAt(m, "I promised him. I promised him, and I let you go.", 3.6);
+      if (m) ctx.sayAt(m, "Hi. Hi, you. ...I know. I'm late.", 3.6);
       await ctx.wait(3.8);
     },
     exit() { cast.remove("vega"); },
@@ -752,10 +771,10 @@ export function makeBeats(ctx) {
       void v;
       const cut = { duration_estimate_seconds: 24, camera: [{ shot: "medium two-shot", target: "officer-vega", timing_seconds: 0 }, { shot: "close", target: "maya-flores", timing_seconds: 10 }, { shot: "dog's-eye low angle", target: "biscuit", timing_seconds: 17 }],
         dialogue: [
-          { speaker: "officer-vega", line: "Nine years I've done this. This is the part that almost never happens. Don't make a liar of the paperwork.", timing_seconds: 0 },
-          { speaker: "officer-vega", line: "Park was closed. Nobody saw anything. Right?", timing_seconds: 6.5 },
-          { speaker: "NARRATION", line: "Where the form says PREVIOUS OWNER, Maya writes 'Errol Whitfield' in careful full letters.", timing_seconds: 11 },
-          { speaker: "NARRATION", line: "The door opens. Rain-washed morning air. Every scent at once.", timing_seconds: 17 },
+          { speaker: "officer-vega", line: "Sign here. Initial here. And here, where it says you know what you're doing.", timing_seconds: 0 },
+          { speaker: "officer-vega", line: "There's a fence citation on here. ...Huh. Must've been some other dog.", timing_seconds: 6.5 },
+          { speaker: "NARRATION", line: "Under PREVIOUS OWNER, Maya prints Errol Whitfield. Slowly. Every letter.", timing_seconds: 11 },
+          { speaker: "NARRATION", line: "The door opens. Wet pavement, bus exhaust, a bakery somewhere. Everything at once.", timing_seconds: 17 },
         ], effects: [] };
       await ctx.wait(0.5);
       await ctx.playCut(cut, { anchor: DESK });
@@ -764,7 +783,7 @@ export function makeBeats(ctx) {
   };
 
   B["the-gate-opens"] = {
-    sky: "sunday", skyFade: 0, cars: 6, crowd: 6, cutBefore: true,
+    sky: "sunday", skyFade: 0, cars: 6, crowd: 6, cutBefore: true, park: true,
     spawn: () => ({ x: GATE_OUT.x - 4, z: GATE_OUT.z + 1, h: -Math.PI / 2 }),
     enter() {
       world.gate.setOpen(1);
@@ -795,11 +814,11 @@ export function makeBeats(ctx) {
       { text: "Bring it to Maya", target: () => { const m = cast.get("maya"); return m ? { actor: m, label: "Maya" } : null; }, done: () => B["the-gate-opens"].given },
     ],
     async finish() {
-      const m = cast.get("maya"); if (m) { m.anim = "crouch"; ctx.sayAt(m, "Good boy. Good boy, Biscuit.", 4); }
+      const m = cast.get("maya"); if (m) { m.anim = "crouch"; ctx.sayAt(m, "Yeah? For me? ...Okay. Go long.", 4); }
       S.wag = 1; ctx.setDogAnim("sit", 5);
       sfx.adoptionChime && sfx.adoptionChime();
       await ctx.wait(3);
-      cinema.card("The End", "Biscuit", "The run is yours. Stay as long as you like.", 7);
+      cinema.card("The End", "Biscuit", "Gate's open. Stay as long as you like.", 7);
       try { localStorage.removeItem("biscuit-save-v1"); } catch (e) { /* ignore */ }
       if (m) { m.anim = null; }
     },

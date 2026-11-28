@@ -709,6 +709,7 @@ function fireEscape(f, M, { x0, x1, levels, depth = 1.05 }) {
 export function rowHouse(opt = {}) {
   const o = { w: 8, d: 12, floors: 3, facade: "brick:brickRed", trim: P.trimWhite, ground: "stoop", stoopSide: 0, cornice: true, fireEscape: false, seed: 1, ...opt };
   const store = { name: null, awning: P.awningGreen, glow: P.windowWarm, ...(opt.store || {}) };
+  if (typeof store.awning === "string") store.awning = P[store.awning];   // the map names palette colours
   const { w, d, floors, trim, ground } = o;
   const r = rng(o.seed * 7919 + 13);
   const pick = (a) => a[Math.floor(r() * a.length)];

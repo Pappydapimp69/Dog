@@ -6,11 +6,13 @@
 // modifiers) and Xbox Accessibility Guideline 109 (optional markers):
 //   - a light pillar ("flag") over the current target, visible above roofs,
 //     a pulsing ground ring when near, and a bobbing marker on people;
-//   - glowing paw-print breadcrumbs along the walkable route to the target;
+//   - (no ground breadcrumbs: paw prints read as Biscuit smelling his own trail);
 //   - the compass strip with the target, scents and people on it;
 //   - an edge arrow when the target is off-screen, with distance;
 //   - the minimap with the route and the pin;
 //   - the objective card with step checklist, and a toast when it changes.
+// Goals found by smell (target.scent) show none of these until a sniff lights
+// the trail with the goal close and in view.
 // The pillar/compass/arrow/route can be switched off (Pause → Quest markers);
 // the objective card and prompts always stay.
 
@@ -29,6 +31,7 @@ export function createCues({ stage, world, input }) {
     mini: $("minimap"), warm: $("m-warm"), stam: $("m-stam"), notice: $("m-notice"),
   };
   let guides = true;
+  let sfxReveal = null;
 
   // ---- light pillar + ground ring + top diamond
   const beacon = new THREE.Group();
@@ -54,19 +57,6 @@ export function createCues({ stage, world, input }) {
   glow.scale.setScalar(2.2); beacon.add(glow);
   beacon.visible = false; scene.add(beacon);
 
-  // ---- paw-print breadcrumbs (instanced decals)
-  const PAWS = 40;
-  const pawTex = (() => {
-    const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
-    x.fillStyle = "#fff";
-    x.beginPath(); x.ellipse(32, 40, 13, 11, 0, 0, Math.PI * 2); x.fill();
-    for (const [px, py, r] of [[17, 22, 6], [27, 15, 6], [38, 15, 6], [48, 22, 6]]) { x.beginPath(); x.ellipse(px, py, r, r * 1.2, 0, 0, Math.PI * 2); x.fill(); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
-  const paws = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.34, 0.34).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: pawTex, color: P.questGold, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }), PAWS);
-  paws.frustumCulled = false; paws.count = 0; scene.add(paws);
-  const dummy = new THREE.Object3D();
 
   // ---- route on a walkability grid (2 m cells), recomputed when needed
   const CELL = 2, X0 = M.BOUNDS.x0 - 4, Z0 = M.BOUNDS.z0 - 4, NX = Math.ceil((M.BOUNDS.x1 - X0 + 4) / CELL), NZ = Math.ceil((M.BOUNDS.z1 - Z0 + 4) / CELL);
@@ -207,6 +197,7 @@ export function createCues({ stage, world, input }) {
 
   const api = {
     set guides(v) { guides = !!v; },
+    set onReveal(f) { sfxReveal = f; },
     get guides() { return guides; },
     route: (ax, az, bx, bz) => route(ax, az, bx, bz),
     show(v) { el.hud.classList.toggle("hidden", !v); },
@@ -242,6 +233,9 @@ export function createCues({ stage, world, input }) {
       el.prompt.querySelector("span").textContent = text;
     },
     setTarget(t) { target = t; if (!t) { routePts = null; } },
+    /** Scent goals found by sniffing (their markers show from then on). */
+    revealed: new Set(),
+    keyOf: (t) => t.key || `${t.label}@${Math.round(t.x)},${Math.round(t.z)}`,
     get target() { return target; },
     meters({ warm = null, stamina = 1, notice = null }) {
       el.warm.classList.toggle("hidden", warm == null);
@@ -251,11 +245,23 @@ export function createCues({ stage, world, input }) {
       if (notice != null) el.notice.querySelector("b").style.width = Math.round(notice * 100) + "%";
     },
 
-    update(dt, t, player, { people = [], extraMarkers = [] } = {}) {
+    update(dt, t, player, { people = [], extraMarkers = [], sniffing = false } = {}) {
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) el.toast.classList.add("hidden"); }
       if (hintT > 0) { hintT -= dt; if (hintT <= 0) el.hint.classList.add("hidden"); }
       pillarMat.uniforms.t.value = t;
-      const tg = target && (target.actor ? { ...target, x: target.actor.x, z: target.actor.z } : target);
+      let tg = target && (target.actor ? { ...target, x: target.actor.x, z: target.actor.z } : target);
+      // A goal you find by smell shows nothing (no pillar, pin, arrow or compass
+      // mark) until a sniff lights the trail while you're close enough to see it
+      // there; then it lights up like any other goal.
+      let scentHint = null;
+      if (tg && tg.scent && !api.revealed.has(api.keyOf(tg))) {
+        const d = Math.hypot(tg.x - player.x, tg.z - player.z);
+        camera.updateMatrixWorld();
+        tmp.set(tg.x, world.groundAt(tg.x, tg.z) + 0.6, tg.z).project(camera);
+        const inView = tmp.z < 1 && Math.abs(tmp.x) < 0.9;   // in front and across the frame (a low dog-eye camera puts far things above the top edge)
+        if (sniffing && d < (tg.revealR || 18) && inView) { api.revealed.add(api.keyOf(tg)); sfxReveal && sfxReveal(); }
+        else { if (sniffing) scentHint = tg; tg = null; }
+      }
 
       // beacon
       let dist = 0;
@@ -275,7 +281,7 @@ export function createCues({ stage, world, input }) {
         ring.visible = ring2.visible = !tg.actor;
       } else beacon.visible = false;
 
-      // breadcrumbs: recompute route when the player has moved or the target changed
+      // route (minimap only; the old paw prints on the ground read as Biscuit's own trail)
       routeT -= dt;
       const key = tg ? Math.round(tg.x) + "," + Math.round(tg.z) : null;
       if (tg && guides && !tg.noRoute && (key !== routeFor || (routeT <= 0 && Math.hypot(player.x - routeAt.x, player.z - routeAt.z) > 5))) {
@@ -283,32 +289,9 @@ export function createCues({ stage, world, input }) {
         routePts = dist > 7 ? route(player.x, player.z, tg.x, tg.z) : null;
       }
       if (!tg || !guides || tg.noRoute) routePts = null;
-      let n = 0;
-      if (routePts && routePts.length > 1) {
-        // walk the polyline from the player, a paw every 1.1 m, alternating sides, fading out
-        let acc = 0, side = 1, prev = { x: player.x, z: player.z };
-        for (let i = 0; i < routePts.length && n < PAWS; i++) {
-          const p = routePts[i];
-          const segL = Math.hypot(p.x - prev.x, p.z - prev.z);
-          const hdg = Math.atan2(p.x - prev.x, p.z - prev.z);
-          let s = 1.6 - acc;
-          while (s <= segL && n < PAWS) {
-            const f = s / (segL || 1);
-            const x = prev.x + (p.x - prev.x) * f + Math.cos(hdg) * 0.13 * side, z = prev.z + (p.z - prev.z) * f - Math.sin(hdg) * 0.13 * side;
-            dummy.position.set(x, world.groundAt(x, z) + 0.03, z); dummy.rotation.set(0, hdg, 0);
-            const wave = 0.5 + 0.5 * Math.sin(t * 5 - n * 0.6);
-            dummy.scale.setScalar((1 - n / PAWS) * (0.75 + wave * 0.35));
-            dummy.updateMatrix(); paws.setMatrixAt(n++, dummy.matrix);
-            side = -side; s += 1.1;
-          }
-          acc = (segL - (s - 1.1));
-          prev = p;
-        }
-      }
-      paws.count = n; paws.instanceMatrix.needsUpdate = true;
 
       // distance line
-      el.dist.textContent = tg && tg.label ? `${tg.label} · ${Math.round(dist)} m` : "";
+      el.dist.textContent = tg && tg.label ? `${tg.label} · ${Math.round(dist)} m` : target && target.scent ? "Follow your nose" : "";
 
       // off-screen arrow
       if (tg && guides) {
@@ -332,6 +315,8 @@ export function createCues({ stage, world, input }) {
       // compass
       const marks = [];
       if (tg && guides) marks.push({ dx: tg.x - player.x, dz: tg.z - player.z, kind: "quest", icon: "★" });
+      // a fresh sniff points the compass along the scent while the trail is lit
+      if (scentHint && guides) marks.push({ dx: scentHint.x - player.x, dz: scentHint.z - player.z, kind: "scent", icon: "~" });
       for (const m of extraMarkers) marks.push({ dx: m.x - player.x, dz: m.z - player.z, kind: m.kind, icon: m.icon });
       compassMarkers(marks, player.camYaw);
 

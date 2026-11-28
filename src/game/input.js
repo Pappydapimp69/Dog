@@ -9,15 +9,15 @@ const KEYMAP = {
   KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down",
   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
   ShiftLeft: "sprint", ShiftRight: "sprint", Space: "jump",
-  KeyE: "act", Enter: "act", KeyF: "sniff", KeyQ: "sniff", KeyB: "bark", KeyT: "trick",
+  KeyE: "act", Enter: "act", KeyF: "sniff", KeyQ: "sniff", KeyB: "bark", KeyT: "trick", KeyG: "groom", KeyR: "camreset",
   Digit1: "trick1", Digit2: "trick2", Digit3: "trick3", KeyM: "mute",
   Escape: "pause", KeyP: "pause", KeyC: "lie", KeyX: "skip",
 };
 
 export const GLYPHS = {
-  keys: { act: "E", sniff: "F", bark: "B", jump: "Space", sprint: "Shift", trick: "T", lie: "C", pause: "Esc", skip: "X", trick1: "1", trick2: "2", trick3: "3" },
-  touch: { act: "ACT", sniff: "SNIFF", bark: "BARK", jump: "JUMP", sprint: "RUN", trick: "TRICK", lie: "LIE", pause: "II", skip: "SKIP", trick1: "TRICK › Sit", trick2: "TRICK › Shake", trick3: "TRICK › Curtain Call" },
-  pad: { act: "Ⓐ", sniff: "LT", bark: "Ⓧ", jump: "Ⓑ", sprint: "RT", trick: "Ⓨ", lie: "RB", pause: "☰", skip: "Ⓑ", trick1: "D-pad ◀", trick2: "D-pad ▲", trick3: "D-pad ▶" },
+  keys: { act: "E", sniff: "F", bark: "B", jump: "Space", sprint: "Shift", trick: "T", lie: "C", pause: "Esc", skip: "X", trick1: "1", trick2: "2", trick3: "3", groom: "G", camreset: "R" },
+  touch: { act: "ACT", sniff: "SNIFF", bark: "BARK", jump: "JUMP", sprint: "RUN", trick: "TRICK", lie: "LIE", pause: "II", skip: "SKIP", trick1: "TRICK › Sit", trick2: "TRICK › Shake", trick3: "TRICK › Curtain Call", groom: "GROOM", camreset: "" },
+  pad: { act: "Ⓐ", sniff: "RT", bark: "Ⓧ", jump: "Ⓑ", sprint: "LT", trick: "Ⓨ", lie: "RB", pause: "☰", skip: "Ⓑ", trick1: "D-pad ◀", trick2: "D-pad ▲", trick3: "D-pad ▶", groom: "LB", camreset: "R3" },
 };
 
 export function createInput(dom) {
@@ -31,12 +31,15 @@ export function createInput(dom) {
     enabled: true,
   };
   const press = (a) => { if (!held.has(a)) pressed.add(a); held.add(a); };
+  const listeners = [];
+  function setDevice(d) { if (state.device === d) return; state.device = d; for (const f of listeners) f(d); }
+  state.onDevice = (f) => listeners.push(f);
   const release = (a) => held.delete(a);
 
   addEventListener("keydown", (e) => {
     const a = KEYMAP[e.code]; if (!a) return;
     if (e.code === "Space" || e.code.startsWith("Arrow") || e.code === "Tab") e.preventDefault();
-    state.device = "keys";
+    setDevice("keys");
     if (!e.repeat) press(a);
   });
   addEventListener("keyup", (e) => { const a = KEYMAP[e.code]; if (a) release(a); });
@@ -44,7 +47,7 @@ export function createInput(dom) {
 
   // mouse look: drag, or pointer lock after a click on the canvas
   let dragging = false, lx = 0, ly = 0;
-  dom.addEventListener("mousedown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; state.device = "keys"; });
+  dom.addEventListener("mousedown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; setDevice("keys"); });
   addEventListener("mouseup", () => (dragging = false));
   addEventListener("mousemove", (e) => {
     if (document.pointerLockElement === dom) { state.look.x += e.movementX * 0.0032; state.look.y += e.movementY * 0.0026; return; }
@@ -58,7 +61,7 @@ export function createInput(dom) {
   const stick = { id: null, ox: 0, oy: 0 }, lookT = { id: null, x: 0, y: 0 };
   const knob = document.getElementById("stick-knob"), base = document.getElementById("stick");
   dom.addEventListener("touchstart", (e) => {
-    state.device = "touch";
+    setDevice("touch");
     for (const t of e.changedTouches) {
       if (t.clientX < innerWidth * 0.45 && stick.id === null) {
         stick.id = t.identifier; stick.ox = t.clientX; stick.oy = t.clientY;
@@ -91,7 +94,7 @@ export function createInput(dom) {
   const touchMove = { x: 0, y: 0 };
   for (const b of document.querySelectorAll("[data-act]")) {
     const a = b.dataset.act;
-    b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); state.device = e.pointerType === "touch" ? "touch" : state.device; press(a); b.classList.add("down"); });
+    b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); if (e.pointerType === "touch") setDevice("touch"); press(a); b.classList.add("down"); });
     const up = () => { release(a); b.classList.remove("down"); };
     b.addEventListener("pointerup", up); b.addEventListener("pointerleave", up); b.addEventListener("pointercancel", up);
   }
@@ -100,19 +103,24 @@ export function createInput(dom) {
   const padPrev = {};
   let stickNav = 0;
   // standard mapping: A act, B jump (held in a cutscene: skip), X bark, Y trick menu,
-  // RB lie down, LT smell, RT run, Start pause, D-pad left/up/right = Sit/Shake/Curtain Call
-  const PADMAP = { 0: ["act"], 1: ["jump", "skip"], 2: ["bark"], 3: ["trick"], 5: ["lie"], 9: ["pause"], 6: ["sniff"], 7: ["sprint"], 14: ["trick1"], 12: ["trick2", "navup"], 13: ["navdown"], 15: ["trick3"] };
+  // LB groom / greet, RB lie down, LT (hold) run, RT smell, Start pause, R3 camera
+  // behind Biscuit, D-pad left/up/right = Sit/Shake/Curtain Call, D-pad up/down in menus
+  const PADMAP = { 0: ["act"], 1: ["jump", "skip"], 2: ["bark"], 3: ["trick"], 4: ["groom"], 5: ["lie"], 6: ["sprint"], 7: ["sniff"], 9: ["pause"], 11: ["camreset"], 14: ["trick1"], 12: ["trick2", "navup"], 13: ["navdown"], 15: ["trick3"] };
   function pollPad() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const p = pads && [...pads].find((x) => x && x.connected);
     if (!p) return { x: 0, y: 0 };
     const dz = (v) => (Math.abs(v) < 0.15 ? 0 : v);
+    // pads without the standard mapping (some browsers on Linux) put the right stick
+    // on axes 3/4 and the triggers on axes 2/5 (resting at -1)
+    const std = p.mapping === "standard" || p.axes.length < 6;
     const mx = dz(p.axes[0] || 0), my = dz(p.axes[1] || 0);
-    const rx = dz(p.axes[2] || 0), ry = dz(p.axes[3] || 0);
-    if (mx || my || rx || ry || p.buttons.some((b) => b.pressed)) state.device = "pad";
+    const rx = dz(p.axes[std ? 2 : 3] || 0), ry = dz(p.axes[std ? 3 : 4] || 0);
+    const trig = (i, ax) => (std ? p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4) : (p.axes[ax] || -1) > -0.2);
+    if (mx || my || rx || ry || p.buttons.some((b) => b.pressed)) setDevice("pad");
     state.look.x += rx * 0.05; state.look.y += ry * 0.03;
     for (const [i, a] of Object.entries(PADMAP)) {
-      const on = !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4));
+      const on = !!(i === "6" ? trig(6, 2) : i === "7" ? trig(7, 5) : p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4));
       if (on && !padPrev[i]) for (const x of a) press(x);
       if (!on && padPrev[i]) for (const x of a) release(x);
       padPrev[i] = on;
