@@ -32,7 +32,8 @@ for (let iter = 0; iter < 900; iter++) {
   if (st.phase === "end") { console.log("THE END reached"); break; }
   if (st.cut) { await G(() => window.__game.skipCut()); await simw(200); continue; }
   const text = await G(() => { const g = window.__game, s = g.ctx.S.steps[g.stepIndex()]; return s ? (typeof s.text === "function" ? s.text(g.ctx) : s.text) : ""; });
-  if (st.now) {
+  const far = st.target && Math.hypot(st.target.x - st.p.x, st.target.z - st.p.z) > 2.6;
+  if (st.now && !far) {
     const v = st.now.verb;
     const key = v === "sniff" ? "sniff" : v === "lie" ? "lie" : "act";
     if (v === "sniff") await hold("sniff", 1600); else { await press(key); await simw(250); await release(key); }
@@ -42,6 +43,17 @@ for (let iter = 0; iter < 900; iter++) {
   if (/Hold .* (smell|read the air)/i.test(text)) { await hold("sniff", 1500); continue; }
   if (/Lie down \(/.test(text)) { await press("lie"); await simw(300); await release("lie"); await simw(10000); continue; }
   if (/trick only Errol/.test(text)) { await G(() => { const m = window.__game.ctx.cast.get("maya"); window.__game.ctx.place(m.x, m.z - 1.5); }); await press("trick3"); await simw(300); await release("trick3"); await simw(800); continue; }
+  if (/Climb the crate/.test(text) && st.target) {
+    const t = st.target;
+    await G((tt) => { const c = window.__game.ctx; c.place(tt.x + 1.6, tt.z, -Math.PI / 2); c.player.camYaw = c.player.moveYaw = Math.PI / 2; }, t);
+    await press("up"); await sim(0.3); await press("jump"); await sim(0.05); await release("jump"); await sim(0.5);
+    const y1 = await G(() => window.__game.ctx.player.y);
+    await press("jump"); await sim(0.05); await release("jump"); await sim(1.2); await release("up");
+    const p = await G(() => ({ x: window.__game.ctx.player.x, y: window.__game.ctx.player.y }));
+    console.log(`  crate jump: on crate y=${y1.toFixed(2)}, after fence x=${p.x.toFixed(2)}`);
+    if (p.x > -67) { console.log("FAIL: could not get over the fence"); break; }
+    continue;
+  }
   if (/^Run$/.test(text)) { await simw(2000); continue; }
   if (/Shake off/.test(text)) { await G(() => window.__game.ctx.place(-120, 60)); await simw(2500); continue; }
   if (/Make friends/.test(text)) {

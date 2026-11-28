@@ -76,7 +76,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
       return obj;
     },
     removeObj(obj) { if (obj) obj.removeFromParent(); },
-    place(x, z, h = player.heading) { player.place(x, z, h); },
+    place(x, z, h = player.heading, y = null) { player.place(x, z, h, y); },
     setDogAnim(a, secs = 0) { S.dogAnim = a; S.dogAnimT = secs; },
     checkpoint(x, z, h) { S.checkpoint = { x, z, h }; },
     playCut(cutOrBeat, o = {}) {
@@ -314,7 +314,7 @@ export async function createGame({ stage, world, input, player, sfx, audio }) {
         // idle drift over the street behind the title
         stage.camera.position.set(M.RAIL_X - 30 + Math.sin(t * 0.05) * 6, 3.2, M.STREETS.delancey.at + 6);
         stage.camera.lookAt(M.RAIL_X, 2.5, M.STREETS.delancey.at);
-        traffic.update(dt, t, { x: 9999, z: 9999 });
+        traffic.update(dt, t, { x: 9999, z: 9999 }, stage.camera.position);
         cast.update(dt, { x: 9999, z: 9999 }, t);
         return;
       }

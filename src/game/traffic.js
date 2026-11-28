@@ -67,7 +67,7 @@ export function createTraffic({ stage, world, audio }) {
       }
       return null;
     },
-    update(dt, t, player) {
+    update(dt, t, player, view = player) {
       const axisSig = { x: signalFor("x", t), z: signalFor("z", t) };
       for (const l of lights) {
         const lens = l.ud && l.ud.lenses; if (!lens) continue;
@@ -113,6 +113,7 @@ export function createTraffic({ stage, world, audio }) {
         c.x = L.axis === "x" ? c.t : L.at;
         c.z = L.axis === "x" ? L.at : c.t;
         c.obj.position.set(c.x, 0, c.z);
+        c.obj.visible = Math.abs(c.x - view.x) < 90 && Math.abs(c.z - view.z) < 90;
         c.obj.rotation.y = L.axis === "x" ? (L.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (L.dir > 0 ? 0 : Math.PI);
         const ud = c.obj.userData;
         if (ud.wheels) for (const w of ud.wheels) w.rotation.x += c.v * dt / 0.33;

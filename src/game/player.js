@@ -51,9 +51,9 @@ export function createPlayer({ col, groundAt, input, camera, audio }) {
   };
   let lastFloor = 0;
 
-  p.place = (x, z, heading = 0) => {
+  p.place = (x, z, heading = 0, y = null) => {
     p.x = x; p.z = z; p.vx = p.vz = p.vy = 0; p.heading = heading;
-    p.y = groundAt(x, z); lastFloor = p.y;
+    p.y = y ?? groundAt(x, z); lastFloor = p.y; p.onGround = true;
     p.camYaw = p.moveYaw = heading + Math.PI;
     camera.position.set(x + Math.sin(p.camYaw) * CAM.DIST, p.y + 2, z + Math.cos(p.camYaw) * CAM.DIST);
   };

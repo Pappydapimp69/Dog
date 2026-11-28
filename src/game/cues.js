@@ -320,8 +320,8 @@ export function createCues({ stage, world, input }) {
         el.off.classList.toggle("hidden", onScreen);
         if (!onScreen) {
           const ang = Math.atan2(sy, sx);
-          const m = Math.max(Math.abs(Math.cos(ang)) / 0.9, Math.abs(Math.sin(ang)) / 0.82);
-          const ex = Math.cos(ang) / m, ey = Math.sin(ang) / m;
+          const m = Math.max(Math.abs(Math.cos(ang)) / 0.86, Math.abs(Math.sin(ang)) / 0.72);
+          const ex = Math.cos(ang) / m, ey = Math.max(-0.6, Math.sin(ang) / m);
           el.off.style.left = ((ex + 1) / 2 * innerWidth) + "px";
           el.off.style.top = ((1 - ey) / 2 * innerHeight) + "px";
           el.off.querySelector(".arrow").style.transform = `rotate(${-ang}rad)`;

@@ -149,7 +149,6 @@ export function buildings() {
   // east of Grand between the streets, facing Grand
   frontage(out, G + E, D + E, G + E, W - E, "w", 109, { depth: 14 });
   // west of Peralta, outside the park: north and south of it
-  frontage(out, Pe - E, D + E, Pe - E, PARK.z0 - 4, "w", 110, { depth: 12 }); // short
   frontage(out, Pe - E, W + E, Pe - E, BOUNDS.z1 + 10, "e", 111, { depth: 12 });
   frontage(out, Pe - E, D - E, Pe - E, BOUNDS.z0 - 10, "e", 112, { depth: 12 });
   frontage(out, Pe - E, PARK.z1 + 4, Pe - E, W - E, "e", 113, { depth: 10 });

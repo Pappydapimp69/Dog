@@ -546,7 +546,7 @@ export function makeBeats(ctx) {
       scent.layRoute("park", [{ x: M.PLACES.curb.x, z: M.PLACES.curb.z }, GATE_OUT, { x: M.PARK_GATE.x - 6, z: M.PARK_GATE.z }], 1.5, { y: 1.1 });
       this.lay = false;
       ctx.interact({ id: "lie-corner", x: CORNER_OUT.x, z: CORNER_OUT.z, r: 2.6, verb: "lie", label: "Lie down with the ball", run: () => { this.lay = true; ctx.setDogAnim("lie", 999); } });
-      ctx.interact({ id: "gate", x: GATE_OUT.x, z: GATE_OUT.z, r: 2.4, label: "Push at the gate", run: () => cues.hint("Latched. Chained. Inside: cedar chips, a pavilion, and one green bench with something under a tarp.", 5) });
+      ctx.interact({ id: "gate", x: GATE_OUT.x, z: GATE_OUT.z, r: 2.4, label: "Push at the gate", run: () => { ctx.removeInteract("gate"); cues.hint("Latched. Chained. Inside: cedar chips, a pavilion, and one green bench with something under a tarp.", 5); } });
     },
     markers: () => [{ x: M.PARK_GATE.x, z: M.PARK_GATE.z, kind: "scent", icon: "❦" }],
     steps: [
@@ -570,7 +570,7 @@ export function makeBeats(ctx) {
     { id: "under", p: UNDER, label: "The underpass", fail: "Men around a barrel fire. A bottle smashes by your paws — “Get outta here!”" },
     { id: "stoop", p: STOOP_STAND, label: "Her stoop", fail: "No overhang. Her window is dark." },
   ];
-  const CRATE = { x: M.PARK.x1 + 1.1, z: M.FENCE_CORNER.z - 6 };
+  const CRATE = { x: M.PARK.x1 + 0.5, z: M.FENCE_CORNER.z - 6 };   // hard against the fence: the only way over
   B["the-storm"] = {
     sky: "storm", cars: 2, warmth: true, vega: false,
     spawn: () => ({ x: CORNER_OUT.x, z: CORNER_OUT.z, h: Math.PI / 2 }),
@@ -596,6 +596,7 @@ export function makeBeats(ctx) {
         if (sh.id === "under") { sfx.yelp && sfx.yelp(); player.vx = 6; ctx.setDogAnim(null); }
         this.tried++;
       }
+      if (this.tried >= 3 && !S.flags.inPark && ctx.near(CRATE.x, CRATE.z, 3.2) && !this.crateHint) { this.crateHint = true; cues.hint(`Jump (${ctx.input.glyph("jump")}) onto the crate, then run and jump again toward the fence.`, 6); }
       if (player.x < M.PARK.x1 - 0.5 && player.z > M.PARK.z0 && player.z < M.PARK.z1 && !S.flags.inPark) { S.flags.inPark = true; cues.toast("Over the fence", "The forbidden thing. You did it anyway."); }
     },
     markers: () => B["the-storm"].tried >= 3 ? [{ x: M.BENCH.x, z: M.BENCH.z, kind: "scent", icon: "❦" }] : [],
@@ -603,7 +604,7 @@ export function makeBeats(ctx) {
       { text: "Find shelter from the storm", count: () => `${B["the-storm"].tried}/3 tried`, target: () => { const s = SHELTERS[B["the-storm"].tried]; return s ? tgt(s.p, s.label, 1.5) : null; }, done: () => B["the-storm"].tried >= 3 },
       { text: "Only one warm smell left: the park. Climb the crate and jump the fence", target: () => (S.flags.inPark ? null : tgt(CRATE, "Crate by the fence", 0.8)), done: () => S.flags.inPark },
       { text: "Sleep on Errol's bench", target: () => tgt(M.BENCH, "His bench", 1), done: () => B["the-storm"].onBench,
-        onActive: (c) => c.interact({ id: "bench", x: M.BENCH.x, z: M.BENCH.z, r: 2.4, verb: "lie", label: "Curl up on his bench", run: () => { B["the-storm"].onBench = true; ctx.setDogAnim("sleep", 999); } }) },
+        onActive: (c) => c.interact({ id: "bench", x: M.BENCH.x, z: M.BENCH.z, r: 2.4, verb: "lie", label: "Curl up on his bench", run: () => { B["the-storm"].onBench = true; ctx.place(M.BENCH.x, M.BENCH.z, 0, world.groundAt(M.BENCH.x, M.BENCH.z) + 0.47); ctx.setDogAnim("sleep", 999); } }) },
     ],
     exit() { S.flags.storm = false; cast.remove("man1"); cast.remove("man2"); this.fire && this.fire.removeFromParent(); this.light && this.light.removeFromParent(); },
   };
@@ -611,7 +612,7 @@ export function makeBeats(ctx) {
   B["over-the-fence"] = {
     sky: "storm", cars: 1, cutBefore: true,
     spawn: { x: M.BENCH.x - 1.2, z: M.BENCH.z, h: Math.PI / 2 },
-    enter() { ctx.setDogAnim("sleep", 999); if (S.flags.hasBall) ctx.carry("ball"); },
+    enter() { ctx.place(M.BENCH.x, M.BENCH.z, 0, world.groundAt(M.BENCH.x, M.BENCH.z) + 0.47); ctx.setDogAnim("sleep", 999); if (S.flags.hasBall) ctx.carry("ball"); },
     cutOpts() { return { anchor: M.BENCH, onEffect: effect, onStage: stageCue("vega") }; },
     afterCut() { releaseScent(); },
   };

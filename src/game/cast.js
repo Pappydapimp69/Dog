@@ -105,7 +105,18 @@ export async function createCast({ stage, world }) {
       for (const a of all) {
         a.t += dt;
         if (!a.visible) { a.obj.visible = false; continue; }
-        a.obj.visible = true;
+        // far crowd costs draw calls and shadow passes for nothing
+        const far = Math.hypot(a.x - player.x, a.z - player.z);
+        a.obj.visible = !a.loop || far < 60;
+        if (a.loop) {
+          const sh = far < 22;
+          if (a._sh !== sh) { a._sh = sh; a.obj.traverse((o) => { if (o.isMesh) o.castShadow = sh; }); }
+          if (!a.obj.visible) {   // still walk the loop, just skip the skinning
+            if (a.path) { const p = a.path[a.pi]; const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz); if (d < 0.5) { a.path = null; const cb = a.onArrive; a.onArrive = null; cb && cb(a); } else { a.x += dx / d * a.walkSpeed * dt; a.z += dz / d * a.walkSpeed * dt; a.heading = Math.atan2(dx, dz); } }
+            else { const L = a.loop.length; const ni = a.dirn > 0 ? (a.li + 1) % L : (a.li - 1 + L) % L; const p = a.loop[ni]; a.path = [{ x: p.x + a.lane, z: p.z + a.lane }]; a.pi = 0; a.onArrive = () => { a.li = ni; }; }
+            continue;
+          }
+        }
         // crowd: walk the loop forever
         if (a.loop && !a.path) {
           const L = a.loop.length;

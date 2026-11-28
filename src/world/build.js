@@ -226,7 +226,7 @@ export async function buildWorld(stage, { onProgress = () => {} } = {}) {
     if (p.type === "streetLamp") world.lampSpots.push({ x: p.x, z: p.z, y: 5.6, ud });
     const c = ud.collider;
     if (c) {
-      const h = c.h ?? (p.type === "crate" || p.type === "pallet" ? (c.top ?? 0.8) + y : Infinity);
+      const h = c.h ?? (p.type === "crate" || p.type === "pallet" ? (c.top ?? 0.8) + y : p.type === "bench" ? y + 0.47 : Infinity);
       if (c.r != null) col.circle(p.x, p.z, c.r, h, p.type);
       else col.rbox(p.x, p.z, c.w, c.d, p.rot || 0, h, p.type);
     } else if (!["manhole", "flowerBed"].includes(p.type)) {
