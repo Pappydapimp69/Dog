@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asset Gallery</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111;font:13px system-ui;color:#eee}#lbl{position:fixed;left:10px;top:8px;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<div id="lbl"></div>
+<script type="module">
+// gallery.html?m=src/art/dog.js&item=biscuit&sky=noon&yaw=0.6&dist=3&h=1&grid=1
+// Every art module exports `galleryItems = { name: () => Object3D }`.
+// With no `item`, all of the module's items are laid out in a row.
+import * as THREE from "three";
+import { createStage } from "./src/world/stage.js";
+import { mat } from "./src/art/materials.js";
+const q = new URLSearchParams(location.search);
+const stage = createStage();
+stage.setSky(q.get("sky") || "noon", 0);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), mat(q.get("floor") || "grass"));
+ground.receiveShadow = true;
+const uv = ground.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 40, uv.getY(i) * 40);
+stage.scene.add(ground);
+const mod = await import("./" + (q.get("m") || "src/art/palette.js"));
+const items = mod.galleryItems || {};
+const names = q.get("item") ? [q.get("item")] : Object.keys(items);
+const gap = +(q.get("gap") || 4);
+const objs = [];
+names.forEach((n, i) => {
+  const o = items[n]();
+  o.position.x = (i - (names.length - 1) / 2) * gap;
+  stage.scene.add(o); objs.push(o);
+});
+let tris = 0, calls = 0;
+document.getElementById("lbl").textContent = names.join(" · ");
+const box = new THREE.Box3(); objs.forEach((o) => box.expandByObject(o));
+const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+const dist = +(q.get("dist") || Math.max(size.x, size.y, size.z) * 1.6 + 1);
+const yaw = +(q.get("yaw") || 0.6), h = +(q.get("h") || 0.35);
+let t = 0, last = performance.now();
+window.__anim = q.get("anim") || null;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  for (const o of objs) if (o.userData.update) o.userData.update(dt, { anim: window.__anim, t });
+  const y = yaw + (q.get("spin") ? t * 0.4 : 0);
+  stage.camera.position.set(c.x + Math.sin(y) * dist, c.y + dist * h, c.z + Math.cos(y) * dist);
+  stage.camera.lookAt(c.x, c.y, c.z);
+  stage.update(dt, c, t);
+  stage.render();
+  const info = stage.renderer.info.render; tris = info.triangles; calls = info.calls;
+  window.__stats = { tris, calls };
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__ready = true;
+</script>
+</body>
+</html>
