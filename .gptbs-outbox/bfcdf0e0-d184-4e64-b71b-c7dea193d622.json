@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-28T15:36:54Z",
+  "entry_id": "355a94e8-bd93-432f-a2b7-9fafdbd0b98f",
+  "id": "bfcdf0e0-d184-4e64-b71b-c7dea193d622",
+  "kind": "observation",
+  "method": "quest cue design in the gptbs rebuild, screenshots",
+  "observation": "Built the cue stack from it: a light pillar over the active step's target (flag), glowing paw prints on an A* route (breadcrumbs), scent motes (modifier), plus compass, edge arrow, minimap route, checklist card and toasts, all from one active-step target; markers switchable for nose-only play. Not yet playtested by the owner.",
+  "project": "Dog",
+  "provenance_id": "bfcdf0e0-d184-4e64-b71b-c7dea193d622",
+  "schema_version": 1,
+  "source_locator": "Dog gptbs: src/game/cues.js",
+  "supersedes": []
+}

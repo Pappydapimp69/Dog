@@ -1,0 +1,19 @@
+{
+  "aliases": [
+    "Biscuit",
+    "Dog Park 3D"
+  ],
+  "id": "9e7543f2-12a7-4e35-a67a-6c62d4d291d2",
+  "kind": "project_pointer",
+  "next_test": "Next Dog session: open the files named here before the first edit",
+  "open_question": null,
+  "problem": "Dog rules and checks live in its own repository; copying them into GPTBS would drift.",
+  "schema_version": 1,
+  "scope": "Dog",
+  "tags": [
+    "pointer",
+    "project:dog"
+  ],
+  "takeaway": "Before building, read README.md, CLAUDE.md and docs/ART.md on the Dog repo's gptbs branch and run `node --test tests/*.mjs` plus `node tools/walkthrough.mjs` (static server on :8140). GPTBS keeps only this pointer.",
+  "title": "Dog: where its binding constraints live"
+}

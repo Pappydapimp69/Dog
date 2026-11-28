@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-28T15:36:38Z",
+  "entry_id": "9e7543f2-12a7-4e35-a67a-6c62d4d291d2",
+  "id": "80d415b0-06bd-4a9d-b947-f1879187e54d",
+  "kind": "observation",
+  "method": "linked on first session",
+  "observation": "Orphan rebuild of the dog game: README, CLAUDE.md, docs/ART.md, tests/ (26 node tests) and tools/walkthrough.mjs (plays all 22 story beats) are the project's checks.",
+  "project": "Dog",
+  "provenance_id": "80d415b0-06bd-4a9d-b947-f1879187e54d",
+  "schema_version": 1,
+  "source_locator": "Pappydapimp69/Dog branch gptbs, commit 9af01b9",
+  "supersedes": []
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-28T15:36:54Z",
+  "entry_id": "6064e0e6-6c4e-412a-931f-2f46b180bab3",
+  "id": "1c06a740-ab7c-4edf-8e29-d6a1b2d36ae1",
+  "kind": "observation",
+  "method": "walkthrough bot performs the jump",
+  "observation": "Crate at fence+1.1 m: bot ended at x=-66.53 (fence at -67), never over. Crate flush (fence+0.5 m): on crate y=0.96, landed inside the park at x=-72.57.",
+  "project": "Dog",
+  "provenance_id": "1c06a740-ab7c-4edf-8e29-d6a1b2d36ae1",
+  "schema_version": 1,
+  "source_locator": "Dog gptbs: src/game/beats.js CRATE; tests/tests_world.mjs 'a crate lets a dog clear a fence'",
+  "supersedes": []
+}

@@ -1,0 +1,25 @@
+{
+  "aliases": [
+    "can't get over the wall",
+    "crate too far",
+    "unwinnable jump"
+  ],
+  "id": "6064e0e6-6c4e-412a-931f-2f46b180bab3",
+  "kind": "pitfall",
+  "next_test": "Test the jump with walk speed and with sprint speed",
+  "open_question": null,
+  "problem": "Dog's storm beat put a crate 0.65 m from a 2.0 m fence. The dog reached the crate top, but walking forward it slid off the far edge into the gap before jumping, and a jump from the gap could not clear the fence; the bot proved the beat unwinnable. Apex height alone said it should work.",
+  "schema_version": 1,
+  "scope": "3D platforming beats in games with circle-vs-box collision and floors",
+  "tags": [
+    "pitfall",
+    "when:jump",
+    "when:fence",
+    "when:crate",
+    "when:platform",
+    "when:collision",
+    "level-design"
+  ],
+  "takeaway": "Place the step-up block flush against the obstacle, and check the whole arc: the time the jumper spends above the obstacle's top times its horizontal speed must exceed the obstacle's thickness plus twice the body radius, with horizontal motion blocked (velocity kept) until it is high enough. Prove it with a bot that performs the jump.",
+  "title": "A jump-over-obstacle puzzle fails if the step-up block is not flush with the obstacle"
+}

@@ -1,0 +1,23 @@
+{
+  "aliases": [
+    "asset pipeline with subagents",
+    "consistent procedural art",
+    "bake geometry by material"
+  ],
+  "id": "d068b050-4321-4571-8c6d-628b32748519",
+  "kind": "lesson",
+  "next_test": "Owner playtest of the gptbs branch",
+  "open_question": "Does the owner judge the result a big enough visual step up from the old box art?",
+  "problem": "Rebuilding all of Dog's graphics (characters, 9 building types, ~40 props, vehicles) in one session risked a mismatched look and a draw-call explosion from higher-poly assets.",
+  "schema_version": 1,
+  "scope": "Procedural three.js asset production split across agents",
+  "tags": [
+    "art",
+    "agents",
+    "three.js",
+    "draw-calls",
+    "palette"
+  ],
+  "takeaway": "Before spawning asset agents, commit a contract: hue-shifted palette ramps (no raw RGB), a cached material factory with world-space box UVs, a bake() that merges an asset to one mesh per material, budgets (tris and materials), night hooks (windows/lamps in userData) and a gallery page with a screenshot tool. Each agent owns separate files and iterates on its own screenshots; the integrator then merges static assets into spatial chunks.",
+  "title": "Parallel art agents stay consistent when they share one palette, material cache, baker and gallery"
+}

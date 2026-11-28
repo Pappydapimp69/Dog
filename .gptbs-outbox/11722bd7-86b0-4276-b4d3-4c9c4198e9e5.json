@@ -1,0 +1,26 @@
+{
+  "aliases": [
+    "test bot stuck",
+    "game too slow in headless",
+    "waitForTimeout game time"
+  ],
+  "id": "11722bd7-86b0-4276-b4d3-4c9c4198e9e5",
+  "kind": "pitfall",
+  "next_test": "Time one beat with __sim on two machines and compare",
+  "open_question": null,
+  "problem": "Dog's walkthrough bot waited with page.waitForTimeout while headless Chromium rendered with SwiftShader at a few frames per second; with dt capped at 0.05 s an NPC walk that takes 80 s of game time took many minutes, and the bot declared the beat stuck. A real soft-lock and a slow renderer looked the same.",
+  "schema_version": 1,
+  "scope": "Browser games tested with Playwright/headless Chromium",
+  "tags": [
+    "pitfall",
+    "when:headless",
+    "when:playwright",
+    "when:walkthrough",
+    "when:bot",
+    "when:swiftshader",
+    "when:soft-lock",
+    "testing"
+  ],
+  "takeaway": "Expose a no-render simulation step (window.__sim(seconds) running input, game, stage and world updates at a fixed dt) and have bots advance game time with it, using real waits only before screenshots. Check: a bot run's beat timings should be similar on a fast and a slow machine.",
+  "title": "A headless playthrough bot that waits in real time reports false soft-locks"
+}

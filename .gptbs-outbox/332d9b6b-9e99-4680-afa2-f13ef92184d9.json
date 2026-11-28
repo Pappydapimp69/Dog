@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-28T15:36:54Z",
+  "entry_id": "3c8d8b8a-2f5e-5d0f-9c43-7a1e0b6f9d21",
+  "id": "332d9b6b-9e99-4680-afa2-f13ef92184d9",
+  "kind": "observation",
+  "method": "session usage report",
+  "observation": "recall before first edit: yes; changed the plan: yes (one now()-style resolved target drives every cue, from 2fc38736; hue-shifted palette ramps from the imported never-generate-raw-rgb idea; HUD-removal pitfall read but no systematic list of the old HUD's messages was made); owner repeated a correction: no. GPTBS project Dog had no records before this session.",
+  "project": "Dog",
+  "provenance_id": "332d9b6b-9e99-4680-afa2-f13ef92184d9",
+  "schema_version": 1,
+  "source_locator": "Dog gptbs commits 79de440..9af01b9",
+  "supersedes": []
+}

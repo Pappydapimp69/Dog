@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-28T15:36:54Z",
+  "entry_id": "11722bd7-86b0-4276-b4d3-4c9c4198e9e5",
+  "id": "689843cc-f920-4b74-8709-336b38267ae0",
+  "kind": "observation",
+  "method": "walkthrough bot runs",
+  "observation": "With waitForTimeout the bot reported crossing-the-grid stuck while Maya moved 0.17 m per 2 s real time; after switching to __sim the same beat completed and the bot went on to find two real soft-locks.",
+  "project": "Dog",
+  "provenance_id": "689843cc-f920-4b74-8709-336b38267ae0",
+  "schema_version": 1,
+  "source_locator": "Dog gptbs: src/main.js window.__sim; tools/walkthrough.mjs",
+  "supersedes": []
+}

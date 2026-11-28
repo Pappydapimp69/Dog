@@ -1,0 +1,20 @@
+{
+  "citation": {
+    "accessed": "2026-11-28",
+    "limits": "Open-world samurai game with a world-space wind guide; Dog is a small city map where the scent ribbon plays the breadcrumb role. Read via an agent's fetch, not the GDC talk itself.",
+    "locator": "sections on Flags, Breadcrumbs, Modifiers and 'Here I go a-wandering again'",
+    "title": "A taxonomy of Weenies: the landmarks that define Ghost of Tsushima (Game Developer, 2021)",
+    "url": "https://gamedeveloper.com/design/a-taxonomy-of-weenies-the-landmarks-that-define-i-ghost-of-tsushima-i-"
+  },
+  "date": "2026-11-28T15:36:54Z",
+  "entry_id": "355a94e8-bd93-432f-a2b7-9fafdbd0b98f",
+  "id": "aba3883f-4507-4886-8ee7-7e18d93a03d7",
+  "kind": "observation",
+  "method": "external source review",
+  "observation": "Flags (tall landmarks against the skyline), short flags, breadcrumbs (ground markers spaced as a soft countdown), modifiers (particles that are visible day or night and change as you approach); players should see something calling them every 30 seconds or less; trees blocking sightlines were cleared.",
+  "project": "Dog",
+  "provenance_id": "aba3883f-4507-4886-8ee7-7e18d93a03d7",
+  "schema_version": 1,
+  "source_locator": "https://gamedeveloper.com/design/a-taxonomy-of-weenies-the-landmarks-that-define-i-ghost-of-tsushima-i- · sections on Flags, Breadcrumbs, Modifiers and 'Here I go a-wandering again'",
+  "supersedes": []
+}
